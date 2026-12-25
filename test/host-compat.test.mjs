@@ -25,14 +25,33 @@ function host(connection) {
   };
   services.webServer = { register(route) { routes.push(route); return () => {}; } };
   apply(ctx);
-  return { services, effects, async request(headers, method = 'GET') {
+  return { services, effects, async request(headers, method = 'GET', peer, path = '/unknown') {
     const out = {};
-    await routes[0].handler({ headers, method, url: '/skill-manager/api/unknown' }, {
+    await routes[0].handler({ headers, method, url: '/skill-manager/api' + path }, {
       writeHead(status) { out.status = status; }, end(body) { out.body = body; },
-    });
+    }, peer);
     return out;
   } };
 }
+
+test('DSH 0.3 使用已认证的身份读取技能，拒绝失效身份与伪造的请求头', async (t) => {
+  await fixture(t);
+  const h = host({});
+  t.after(async () => { for (const cleanup of h.effects.reverse()) await cleanup?.(); });
+  const headers = { host: 'dsh.example.com:3003' };
+  const controller = new AbortController();
+  const peer = { principal: { kind: 'owner' }, signal: controller.signal };
+  const guest = { principal: { kind: 'guest' }, signal: controller.signal };
+  assert.equal((await h.request(headers, 'GET', guest, '/list')).status, 403);
+  assert.equal((await h.request(headers, 'POST', guest, '/session/set')).status, 403);
+  const list = await h.request(headers, 'GET', peer, '/list');
+  assert.equal(list.status, 200);
+  assert.deepEqual(JSON.parse(list.body).skills, []);
+  controller.abort();
+  assert.equal((await h.request(headers, 'POST', peer, '/session/set')).status, 401);
+  assert.equal((await h.request(headers, 'GET', {}, '/list')).status, 403);
+  assert.equal((await h.request({ ...headers, peer: 'forged' }, 'GET', undefined, '/list')).status, 403);
+});
 
 test('面板委托宿主校验可信域名、凭据与跨域请求，并读取后挂载的 connection', async (t) => {
   await fixture(t);

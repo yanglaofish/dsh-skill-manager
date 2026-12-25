@@ -93,7 +93,7 @@ git status                      # 确认没有意外文件；package-lock.json �
 npm version <X.Y.Z> --no-git-tag-version
 git commit -am "release: X.Y.Z"
 git tag vX.Y.Z
-git push origin master --tags
+git push --atomic origin HEAD:refs/heads/dsh3.x refs/tags/vX.Y.Z
 ```
 
 ### git 推送的代理坑（实测）
@@ -105,7 +105,7 @@ git 全局 config 里可能写死了过期的 `http.proxy`，离开公司网或�
 # 先暖一下当前系统代理（.NET 会自动带 NTLM 协商）
 Invoke-WebRequest https://github.com -UseBasicParsing -TimeoutSec 20 | Out-Null
 # 用 -c 临时覆盖写死的 config（不要改全局，避免下次又踩）
-git -c http.proxy=$env:HTTP_PROXY push origin master --tags
+git -c http.proxy=$env:HTTP_PROXY push --atomic origin HEAD:refs/heads/dsh3.x refs/tags/vX.Y.Z
 ```
 
 ---
@@ -159,7 +159,7 @@ curl.exe -sS "https://registry.npmmirror.com/%40yanglaofish%2Fdsh-skill-manager"
 规范做法是走 dsh CLI（它会同时维护 `dependencies` 与 `dsh.profile.bundles`）：
 
 ```powershell
-dsh plugin --profile web add '@yanglaofish/dsh-skill-manager@^2.0.1'
+dsh plugin --profile web add '@yanglaofish/dsh-skill-manager@3'
 ```
 
 profile 的 pnpm 默认 registry 是**华为内网镜像**，对新版本有滞后（会报 "The latest release of … is <旧版本>"
@@ -169,7 +169,7 @@ profile 的 pnpm 默认 registry 是**华为内网镜像**，对新版本有滞�
 cd $env:USERPROFILE\.dsh\profiles\web
 $env:HTTP_PROXY = 'http://proxyhk.huawei.com:8080'
 $env:HTTPS_PROXY = $env:HTTP_PROXY
-pnpm add '@yanglaofish/dsh-skill-manager@^2.0.1' --registry=https://registry.npmmirror.com
+pnpm add '@yanglaofish/dsh-skill-manager@3' --registry=https://registry.npmmirror.com
 ```
 
 核对（**必须做**，否则可能装到旧版本）：

@@ -10,10 +10,11 @@
 |---|---|---|---|
 | `4.x.y` | 历史编号，未与代际对齐 | 主要是 `0.1.x` | **已弃用**（见 §4） |
 | `1.x.y` | dsh **0.1** 世代 | `0.1.5-rc.2` 时代 | 收尾版 `1.3.5` = `4.3.5` 的重新编号（同内容） |
-| `2.x.y` | dsh **0.2** 世代 | `0.2.0-rc.2` | **当前线**，从 `2.0.1` 起 |
+| `2.x.y` | dsh **0.2** 世代 | `0.2.0-rc.2` 起 | `dsh2.x` |
+| `3.x.y` | dsh **0.3** 世代 | `0.3.0-rc.2` 起 | **当前线** `dsh3.x` |
 
 同一个约定已经用在姊妹插件上：`@yanglaofish/dsh-proxy-pro` 的 `1.0.x` 服务 dsh 0.1，
-`2.0.x` 服务 dsh 0.2。两个插件的编号从此可以横向对照。
+`2.0.x` 服务 dsh 0.2，`3.x` 服务 dsh 0.3。
 
 ### 为什么 2.0.1 比 4.3.5 "小"，以及发布时必须**显式**指定 tag
 
@@ -57,8 +58,7 @@ npm error Tag name must not be a valid SemVer range: v1
 | 新增能力、向后兼容 | 次版本 | `2.0.1 → 2.1.0` |
 | 修 bug、改文案、仅内部重构 | 修订 | `2.1.0 → 2.1.1` |
 
-新的 dsh 代际（例如将来 `0.3.x`）→ 直接开 `3.0.0`，**不要**在 2.x 上"顺手兼容"，
-因为两代的内核 API 差异往往是静默失败（见 §3）。
+DSH 0.3 改用宿主传入的身份，插件从 `3.0.0` 起支持该契约。0.2 用户继续使用 2.x。
 
 ---
 
@@ -71,7 +71,7 @@ npm error Tag name must not be a valid SemVer range: v1
 
 因此本仓库的规矩：
 
-1. peer 范围**只声明真正验证过的世代**：2.x 写 `>=0.2.0-rc.2 <0.3.0`（与 dsh-proxy-pro 一致）。
+1. 3.x 的 peer 范围为 `>=0.3.0-rc.2 <0.4.0-0`。宿主会纳入预发布版本，使用 `-0` 上界才能排除 0.4 的 alpha 和 rc。
 2. 范围写错是"静默消失"级别的事故，所以有一道清单级护栏：
    `test/manifest-compat.test.mjs` 会断言每条 dsh peer 范围覆盖 `SUPPORTED_RUNTIMES`，
    并顺手记录那个真实陷阱（`^0.1.5-rc.2` 永远匹配不到 `0.2.0-rc.2`）。
@@ -82,7 +82,7 @@ npm error Tag name must not be a valid SemVer range: v1
 > 提醒：profile **从不安装** `@deepseek-ai/*`。它们由部署（app.asar / 全局 CLI）提供，
 > profile 的模块解析会兜底到部署副本。peer 只是让 dsh 帮你做代际判定。
 
-### 2.x 当前声明了哪些 peer
+### 3.x 当前声明了哪些 peer
 
 只声明本插件真正有契约关系的包，全部使用**同一个**验证过的范围串：
 
@@ -91,16 +91,17 @@ npm error Tag name must not be a valid SemVer range: v1
 | `@deepseek-ai/dsh-tools` | 工具注册表（`ctx.tools.register` 的 schema 契约） |
 | `@deepseek-ai/dsh-session` | `ctx.sessions`（会话存储与 header.cwd） |
 | `@deepseek-ai/dsh-skill` | `ctx.skills`（分层技能注册表：`list/snapshot/get`、`SkillViewOptions.scope`） |
+| `@deepseek-ai/dsh-scope` | 会话和预设作用域 |
+| `@deepseek-ai/dsh-skill-filesystem` | 从技能库读取技能及附属资源 |
 | `@deepseek-ai/dsh-agent-preset-registry` | `ctx.agentPresets`（`list` / `acquireScope` / `serviceFor`） |
 | `@deepseek-ai/dsh-host-webserver` | 面板 HTTP 路由（`webServer.register` 的 `(kind, path)` 唯一性契约） |
 | `@deepseek-ai/cordis` | 不在 dsh 命名空间内，因此**不参与**世代判定；只声明真实依赖的 ctx API 世代 |
 
-范围一律 `">=0.2.0-rc.2 <0.3.0"`。
+所有 `@deepseek-ai/dsh-*` 范围均为 `>=0.3.0-rc.2 <0.4.0-0`。
 
 **注意两件事**：
 
-1. 声明这些 peer = 主动放弃 0.1 内核（0.1 profile 会按设计跳过整个 bundle）。这正是 2.x 想要的效果：
-   与其"能加载但预设层静默为空"，不如让 dsh 在插件清单里明确标出不兼容。
+1. 0.1 和 0.2 内核使用各自的插件版本线。不要豁免 3.x 的版本检查。
 2. `webServer` / `agentPresets` 是**可选使用**的服务（代码里用 `ctx.get()` 在调用时取，拿不到就降级），
    但它们仍然出现在 peer 里——peer 是**世代声明**，不是"必需服务"声明；"必需服务"由 `inject` 表达，
    而 `inject` 里只有 `tools` 与 `sessions`。
@@ -130,8 +131,11 @@ npm error Tag name must not be a valid SemVer range: v1
 # 明确要 0.1 世代（兼容老内核）
 npm i @yanglaofish/dsh-skill-manager@1
 
-# 当前世代
+# 0.2 世代
 npm i @yanglaofish/dsh-skill-manager@2
+
+# 当前世代
+npm i @yanglaofish/dsh-skill-manager@3
 ```
 
 ---

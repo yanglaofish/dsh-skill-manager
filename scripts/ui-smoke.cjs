@@ -19,6 +19,7 @@ let skills = [
 const enabled = new Set();
 let holdToggle = false, releaseToggle;
 let importedBatch;
+let editedCwd;
 const html = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><style>
 ${hostTheme}
 html,body,#root{height:100%;margin:0}body{font-family:Segoe UI,Microsoft YaHei,sans-serif;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary)}.compact{max-width:620px;margin:auto;padding:24px;box-sizing:border-box}.pair{display:grid;grid-template-columns:1fr 1fr;height:100%;gap:24px}.pair>div{overflow:auto;min-width:0;padding:20px}
@@ -55,9 +56,16 @@ const server = http.createServer(async (req, res) => {
   if (endpoint === '/list') return send({ ok: true, skills, stats: { total: skills.length, preset: 1, workspaceCount: 1 } });
   if (endpoint === '/view') return send({ ok: true, version: '2.0.1', skills: skills.map((s) => ({ ...s, layer: enabled.has(s.name) ? 'workspace' : s.layer })), workspaces: [{ cwd: 'E:/Projects/skills-demo', exists: true, enabledCount: enabled.size }], session: { cwd: 'E:/Projects/skills-demo', explicit: false } });
   if (endpoint === '/unmanaged') return send({ ok: true, items: [] });
+  if (endpoint === '/search' && url.searchParams.get('q') === 'project-only') {
+    return send({ ok: true, results: [{ name: 'project-only', description: '独立副本',
+      origin: 'user', layer: 'workspace', workspace: 'E:/Projects/other' }] });
+  }
   if (endpoint === '/search') return send({ ok: true, results: skills.filter((s) => (s.name + s.description).includes(url.searchParams.get('q')) ) });
-  if (endpoint === '/get') return send({ ok: true, skill: skills.find((s) => s.name === url.searchParams.get('name')) });
-  if (endpoint === '/skill-files') return send({ ok: true, files: [{ name: 'SKILL.md', path: 'SKILL.md', type: 'file' }] });
+  if (endpoint === '/get') return send({ ok: true, skill: skills.find((s) => s.name === url.searchParams.get('name')) ?? { name: url.searchParams.get('name') } });
+  if (endpoint === '/skill-files') {
+    editedCwd = url.searchParams.get('cwd');
+    return send({ ok: true, files: [{ name: 'SKILL.md', path: 'SKILL.md', type: 'file' }] });
+  }
   if (endpoint === '/skill-file') return send({ ok: true, content: '# 示例技能\n\n技能说明与参考资料。' });
   send({ ok: true });
 });
@@ -117,6 +125,14 @@ const server = http.createServer(async (req, res) => {
     await page.setViewportSize({ width: 1400, height: 900 }); await page.goto(url + '?pair');
     await page.locator('#wide').getByText('code-review', { exact: true }).waitFor();
     await page.locator('#compact').getByText('code-review', { exact: true }).waitFor();
+    await page.locator('#wide').getByRole('searchbox').fill('project-only');
+    const found = page.locator('#wide .dskm_card').filter({ hasText: 'project-only' });
+    await found.getByRole('button', { name: '查看/编辑', exact: true }).click();
+    await page.locator('#wide .dskm_ftedit').waitFor();
+    assert.equal(editedCwd, 'E:/Projects/other', '工作区命中必须编辑来源工作区的副本');
+    await page.locator('#wide').getByRole('button', { name: '✕ 关闭' }).click();
+    assert.equal(await found.getByRole('button', { name: '删除', exact: true }).count(), 0, '不能对工作区命中调用技能库删除');
+    await page.locator('#wide').getByRole('searchbox').fill('');
     page.on('dialog', (dialog) => dialog.accept());
     await page.locator('#wide .dskm_card').filter({ hasText: 'code-review' }).getByRole('button', { name: '删除', exact: true }).click();
     await page.locator('#compact').getByText('code-review', { exact: true }).waitFor({ state: 'detached' });
@@ -133,6 +149,7 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#wide').getByRole('button', { name: '全部技能', exact: true }).click();
     await page.locator('#wide .dskm_card').filter({ hasText: 'documents' }).getByRole('button', { name: '查看/编辑', exact: true }).click();
     await page.locator('#wide').getByRole('button', { name: '✏ 编辑', exact: true }).click();
+    assert.equal(editedCwd, null, '技能库编辑器不得切换到工作区的同名副本');
     await page.locator('#wide textarea').fill('# 未保存草稿');
     assert.equal(typeof releaseToggle, 'function');
     releaseToggle();

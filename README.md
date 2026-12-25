@@ -2,6 +2,12 @@
 
 一个 DeepSeek Harness（DSH）插件：统一查看、编辑、导入和管理技能，按照「技能库 / 工作区 / 会话」三层控制技能生效范围。技能放进库中不会自动启用；工作区选择提供会话默认值，会话也可以从库中独立勾选自己的技能集合。
 
+## 3.0.0 · DSH 0.3
+
+- 修复 [#4](https://github.com/yanglaofish/dsh-skill-manager/issues/4) 报告的 DSH 0.3 面板无法使用问题。宿主校验来源和凭据，管理接口仅接受有效的所有者身份。
+- 无需先选择工作区即可保存库文件。技能库始终编辑库文件，搜索命中的工作区技能按来源编辑。工作区副本消失时会停止保存，避免改写同名库文件。
+- 工作区搜索结果隐藏库删除按钮，预设技能继续只读。现有技能库、工作区和会话配置沿用原路径。
+
 ## 2.1.1 更新
 
 - 修复 [issue #3](https://github.com/yanglaofish/dsh-skill-manager/issues/3)：面板复用宿主
@@ -114,7 +120,8 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 
 | 你的 dsh | 装哪个 | 命令 |
 |---|---|---|
-| `0.2.x`（当前，桌面版 DeepSeek Harness） | **2.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.1.0` |
+| `>=0.3.0-rc.2 <0.4.0-0` | **3.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3` |
+| `0.2.x` | `2.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2` |
 | `0.1.x`（旧内核） | `1.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^1.0.0` |
 
 > 从旧编号升级：历史 `4.x` 线已弃用（`npm deprecate`），它的最后版本是 `4.3.5`，等价于 `1.3.5`。
@@ -126,13 +133,13 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 **方式 A：npm 安装（推荐）**
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.1.0
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 ```
 
 **方式 B：GitHub 源安装**
 
 ```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
 ```
 
 安装完成后直接启动：

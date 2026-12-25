@@ -1,5 +1,7 @@
 # dsh-skill-manager
 
+Version 3.0.0 supports DSH 0.3 starting at 0.3.0-rc.2. The panel uses the owner's authenticated DSH session. Library edits can be saved without selecting a workspace. Workspace search results open their own copies and cannot remove the library entry. Keep version 2.x for DSH 0.2.
+
 A DeepSeek Harness (DSH) plugin for listing, editing, importing, and managing skills across **library / workspace / session** layers. The library stores skills without enabling them; workspace selections provide session defaults, and each session may explicitly choose skills from the library.
 
 Version 2.1.0 adds a sidebar library view, Markdown draft preview, and a native skill provider that makes session selections affect the model catalog, the `skill` tool, and direct `/skill-name` invocation. DSH 0.2 caches its built-in `/` suggestions separately; after a selection changes, those suggestions may temporarily differ from the effective runtime catalog, especially before a session starts an Agent.
@@ -27,7 +29,8 @@ It registers a native DSH skill provider for session selections and manages how 
 
 | Your dsh | Install | Command |
 |---|---|---|
-| `0.2.x` (current; the DeepSeek Harness desktop app) | **2.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.1.0` |
+| `>=0.3.0-rc.2 <0.4.0-0` | **3.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3` |
+| `0.2.x` | `2.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2` |
 | `0.1.x` (older kernel) | `1.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^1.0.0` |
 
 > Upgrading from the old numbering: the historical `4.x` line is deprecated (`npm deprecate`); its last
@@ -40,13 +43,13 @@ Choose either way (the package is published to npm — prebuilt, no build approv
 **Option A: from npm (recommended)**
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.1.0
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 ```
 
 **Option B: from the GitHub source**
 
 ```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
 ```
 
 Then start:
