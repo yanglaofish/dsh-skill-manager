@@ -1,5 +1,7 @@
 # dsh-skill-manager
 
+**[DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) 请使用 [技能管理器 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1)。** DSH 0.3 对应插件 3.x，`rc.5` 表示第 5 个候选版。[查看安装方式](#安装)
+
 一个 DeepSeek Harness（DSH）插件：统一查看、编辑、导入和管理技能，按照「技能库 / 工作区 / 会话」三层控制技能生效范围。技能放进库中不会自动启用；工作区选择提供会话默认值，会话也可以从库中独立勾选自己的技能集合。
 
 ## 3.0.1 · 勾选与刷新
@@ -121,37 +123,30 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 
 ## 安装
 
-**先选世代**：插件大版本 = 它服务的 dsh 代际。
+用 `dsh --version` 或桌面版的“关于”查看 DSH 版本。
 
-| 你的 dsh | 装哪个 | 命令 |
-|---|---|---|
-| `>=0.3.0-rc.2 <0.4.0-0` | **3.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3` |
-| `0.2.x` | `2.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2` |
-| `0.1.x`（旧内核） | `1.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^1.0.0` |
+| DSH 内核 | 插件版本 | 验证范围与说明 |
+| --- | --- | --- |
+| `>=0.3.0-rc.2 <0.4.0-0` | **3.0.1** | Windows Web 实测 0.3.0-rc.2、rc.4、rc.5，桌面内核实测 0.3.0-rc.5 |
+| 0.2 系列，从 0.2.0-rc.2 起 | 2.1.1 | [旧版维护分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) |
+| 0.1 系列 | 1.3.5 | 旧版 |
 
-> 从旧编号升级：历史 `4.x` 线已弃用（`npm deprecate`），它的最后版本是 `4.3.5`，等价于 `1.3.5`。
-> 由 `4.x` 换到 `2.x` 需要**显式改范围**——`^4.3.5` 不会自动升到 `2.0.1`（semver 上 2.0.1 更小），
-> 这正是"代际对齐"的代价，也是我们刻意接受的：版本号能直接读出可装的内核。
-
-两种安装方式任选其一（npm 包已发布，拉取即用、免构建授权）：
-
-**方式 A：npm 安装（推荐）**
+DSH 0.3.0-rc.5 桌面版请在插件管理中添加 `@yanglaofish/dsh-skill-manager@3.0.1`。Web 版可运行以下命令。
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.1
+dsh web
 ```
 
-**方式 B：GitHub 源安装**
+从 GitHub 安装时，请显式指定 0.3 对应的分支。
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
 ```
 
-安装完成后直接启动：
+会话勾选保存后，下一次模型执行会使用新选择。Web 的 `/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。要恢复工作区默认配置，点击“回到跟随”。
 
-```sh
-dsh web
-```
+插件 3.0.1 不支持 DSH 0.4 预览版。已弃用的旧编号 4.x（至 4.3.5）面向 DSH 0.1。
 
 ## 使用
 
