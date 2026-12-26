@@ -25,13 +25,15 @@ Run `dsh web` after installation. On Desktop, enter the npm package in the plugi
 | 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
-[Plugin 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
+[Plugin 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
 
 DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.x packages were built for DSH 0.1 and are deprecated.
 
 When a session selection is saved, the next model step uses it. The `/` menu can show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume workspace defaults.
 
 ## Overview
+
+Version 3.0.2 keeps the selected two or four columns in narrower settings panels. The file browser supports Markdown code blocks and footnotes, collapsible skill metadata, source and preview modes, and keyboard shortcuts for saving. It checks for unsaved changes before closing or switching files.
 
 Version 3.0.1 keeps the skill list in place while a workspace or session selection refreshes ([#1](https://github.com/yanglaofish/dsh-skill-manager/issues/1)). It also retries temporary Windows lock creation failures without replaying a write.
 
@@ -62,7 +64,7 @@ It registers a native DSH skill provider for session selections and manages how 
 
 **Recommended: manage from the UI** — after starting `dsh web`, open Settings → Skill Management:
 
-- **Global skills** tab: click a row to toggle enable/disable; "View/Edit" opens a detail modal (opens **straight into the file browser**, defaulting to the skill's SKILL.md document; click "✏ Edit" to edit, save/cancel in the top bar, 2MB save cap); the "Import skill" button accepts a skill zip (≤50MB, ≤100MB expanded) or an entire folder for batch import.
+- Open **View** or **View/Edit** to inspect the root `SKILL.md` file. Select **Edit** to change the source. Use **Save**, Ctrl+S or ⌘+S to write the file (up to 2 MB). On narrow screens the folder button opens the file list.
 - **Workspace skills** tab: pick a workspace from the dropdown at the top (auto-resolves the current session's workspace); the list below shows which skills are enabled there (disabled rows get a grey outline); preset skills are read-only and labelled with their owning preset.
 - **Search box**: type a keyword for cross-layer full-text search (name / description / whenToUse / body); results annotate hit fields and show context snippets.
 - **Conversation "Skills" tab**: view and temporarily adjust the current session's enabled skills.

@@ -25,7 +25,7 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 | 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
-[插件 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
+[插件 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
 
 DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.x 用于 DSH 0.1，已经弃用。
 
@@ -34,6 +34,12 @@ DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.x 用�
 ## 概述
 
 一个 DeepSeek Harness（DSH）插件：统一查看、编辑、导入和管理技能，按照「技能库 / 工作区 / 会话」三层控制技能生效范围。技能放进库中不会自动启用；工作区选择提供会话默认值，会话也可以从库中独立勾选自己的技能集合。
+
+## 3.0.2 · 分栏与文件编辑
+
+- 技能库、工作区和会话保留选择的栏数。设置窗口较窄时，双栏和四栏使用紧凑卡片。极窄时可在卡片区横向滚动。
+- 打开技能时优先显示根目录的 `SKILL.md`。查看和编辑时都能切换源码与预览。Markdown 的代码块、表格和脚注使用 DSH 原生组件，技能元数据可以单独展开。
+- 窄屏点击文件夹图标切换文件。用 Ctrl+S 或 ⌘+S 保存，关闭、取消或切换文件时会提醒保留未保存的更改。快速切换时只读取最后选中的文件内容。
 
 ## 3.0.1 · 勾选与刷新
 
@@ -65,7 +71,7 @@ DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.x 用�
   两处复用同一个管理组件与操作逻辑，导入、删除、编辑、搜索和工作区配置保持一致。
   当前客户端内成功写入后自动刷新其他已打开面板；重新进入页面也会读取最新数据。
   侧栏依赖原生 `main` / `sidebar.panellist` 槽，宿主未提供时仍保留设置与会话入口。
-  自适应布局随容器宽度收拢列数，颜色跟随 DSH 主题。会话里的“技能”勾选入口继续保留。
+  布局保留选定的栏数，颜色跟随 DSH 主题。会话里的“技能”勾选入口继续保留。
 - **Markdown 草稿预览**：技能详情的 Markdown 编辑区可切换“源码 / 预览”，预览当前未保存内容；
   切换不保存、不改写 frontmatter，保存与取消仍由原按钮控制。复用 DSH 的 MarkdownText，
   兼容桌面版的 memo 组件导出；普通脚本和缺少渲染组件时继续使用源码编辑。
@@ -113,7 +119,7 @@ node scripts/run-desktop-test.mjs 'E:\Agenttools\deepseek\app' scripts/audit-rep
 
 ## 界面预览
 
-**设置面板 · 三层模型**
+**设置页 · 四栏技能库**
 
 ![设置面板](assets/settings-panel.png)
 
@@ -121,7 +127,7 @@ node scripts/run-desktop-test.mjs 'E:\Agenttools\deepseek\app' scripts/audit-rep
 
 ![工作区启用](assets/workspace-enable.png)
 
-**技能文件浏览/编辑**
+**技能文件浏览与预览**
 
 ![技能编辑](assets/skill-editor.png)
 
@@ -156,7 +162,7 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 
 **推荐：页面管理** —— 启动 `dsh web` 后，进入设置 → 技能管理：
 
-实际使用同目录形式技能：**全局技能**标签页：「查看/编辑」打开详情模态（**直接进入文件浏览**，默认选中 SKILL.md 技能文档，可点「✏ 编辑」改内容、顶部 ftbar 保存/取消，保存上限 2MB）；「导入 skill」支持技能压缩包（≤50MB，解压 ≤100MB）或整个文件夹批量导入。
+技能以包含 `SKILL.md` 的文件夹保存。点“查看/编辑”或“查看”打开文件，点“编辑”修改内容，再用顶部的“保存”或“取消”完成操作。单个文件的保存上限为 2 MB。可通过“导入技能”批量导入技能文件夹。
 - **工作区技能**标签页：顶部下拉选择工作区（自动定位当前会话的工作区），下方列出该工作区启用的技能（未启用行灰描边）；preset 技能只读并标注所属预设。
 - **搜索框**：输入关键词即跨全部层级全文检索（名称/描述/whenToUse/正文），结果标注命中字段与上下文片段。
 - **会话页「技能」tab**：查看并临时调整当前会话启用的技能子集。

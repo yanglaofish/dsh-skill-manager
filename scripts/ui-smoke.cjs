@@ -9,7 +9,7 @@ const source = fs.readFileSync(path.resolve(__dirname, '../lib/client.js'), 'utf
 const hostTheme = fs.readFileSync(process.env.SKM_HOST_THEME || path.join(assets, 'host-theme.css'), 'utf8');
 let skills = [
   ['code-review', '审查代码变更，检查实现是否符合规范与需求，定位回归风险。'],
-  ['design-taste-frontend', '优化现有界面的布局、层级与交互，保持产品的视觉一致性。'],
+  ['design-taste-frontend-and-components', '优化现有界面的布局、层级与交互，保持产品的视觉一致性。'.repeat(10)],
   ['diagnosing-bugs', '通过可复现的证据定位问题，从根因修复错误与性能回退。'],
   ['research', '调查技术问题，核对一手来源，将结论整理成可复用的资料。'],
   ['skill-creator', '编写和维护技能说明，组织脚本、参考资料与其他支持文件。'],
@@ -90,8 +90,27 @@ const server = http.createServer(async (req, res) => {
       const a = luminance(colors.foreground), b = luminance(colors.background);
       assert.ok((Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) >= 4.5, label + ' 导入文字对比度不足：' + JSON.stringify(colors));
     };
+    const checkGrid = async (manager, columns) => {
+      const grid = manager.locator('.dskm_grid').first();
+      const layout = await grid.evaluate(el => {
+        const overflow = node => node.scrollWidth > node.clientWidth + 1;
+        const cards = [...el.querySelectorAll('.dskm_card')];
+        const visible = [...el.querySelectorAll('button')].every(btn => {
+          const rect = btn.getBoundingClientRect(), parent = btn.closest('.dskm_card').getBoundingClientRect();
+          return rect.left >= parent.left && rect.right <= parent.right && rect.bottom <= parent.bottom;
+        });
+        return {
+          columns: getComputedStyle(el).gridTemplateColumns.split(' ').length,
+          overflow: overflow(el) || cards.some(overflow),
+          clippedActions: !visible,
+          extraLines: [...el.querySelectorAll('.dskm_carddesc')].some(node =>
+            node.clientHeight > parseFloat(getComputedStyle(node).lineHeight) * 2 + 1),
+        };
+      });
+      assert.deepEqual(layout, { columns, overflow: false, clippedActions: false, extraLines: false });
+    };
     const themeColors = {};
-    for (const [name, suffix, width] of [['wide-light', '', 1180], ['compact-light', '?compact', 650], ['compact-dark', '?compact&dark', 650], ['narrow', '?compact', 390]]) {
+    for (const [name, suffix, width] of [['wide-light', '', 1180], ['compact-light', '?compact', 650], ['compact-dark', '?compact&dark', 650], ['settings-560', '?compact', 608], ['settings-480', '?compact', 528], ['narrow', '?compact', 390]]) {
       await page.setViewportSize({ width, height: 900 }); await page.goto(url + suffix);
       await page.getByText('code-review', { exact: true }).waitFor();
       const chooserPromise = page.waitForEvent('filechooser');
@@ -109,6 +128,31 @@ const server = http.createServer(async (req, res) => {
       const manager = page.locator('.dskm_manager');
       const overflowChild = await manager.evaluate((el) => el.scrollWidth > el.clientWidth + 1);
       assert.equal(overflowChild, false, name + ' 容器不应横向溢出');
+      for (const [mode, count] of [['双栏', 2], ['四栏', 4]]) {
+        await manager.getByRole('button', { name: mode, exact: true }).click();
+        await checkGrid(manager, count);
+      }
+      if (width === 390) {
+        await manager.locator('.dskm_card').first().getByTitle('查看 / 编辑技能内容').click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('button', { name: '编辑', exact: true }).click();
+        const area = dialog.locator('textarea');
+        assert.ok((await area.boundingBox()).width > 300);
+        for (const label of ['保存', '取消', '关闭']) {
+          const btn = dialog.getByRole('button', { name: label, exact: true });
+          assert.ok(await btn.evaluate(el => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x + r.width/2, r.y + r.height/2));
+          }), label + ' 必须可见且可点击');
+        }
+        await area.fill('编辑后保留的草稿');
+        await page.keyboard.press('Escape');
+        await dialog.getByRole('button', { name: '继续编辑' }).click();
+        assert.equal(await area.inputValue(), '编辑后保留的草稿');
+        await page.keyboard.press('Escape');
+        await dialog.getByRole('button', { name: '放弃更改' }).click();
+        await dialog.waitFor({ state: 'detached' });
+      }
     }
     assert.notEqual(themeColors['compact-light'], themeColors['compact-dark'], '必须实际切换宿主深色主题');
     const fixture = path.join(assets, 'ui-import-example');
@@ -130,7 +174,7 @@ const server = http.createServer(async (req, res) => {
     await found.getByRole('button', { name: '查看/编辑', exact: true }).click();
     await page.locator('#wide .dskm_ftedit').waitFor();
     assert.equal(editedCwd, 'E:/Projects/other', '工作区命中必须编辑来源工作区的副本');
-    await page.locator('#wide').getByRole('button', { name: '✕ 关闭' }).click();
+    await page.locator('#wide').getByRole('button', { name: '关闭' }).click();
     assert.equal(await found.getByRole('button', { name: '删除', exact: true }).count(), 0, '不能对工作区命中调用技能库删除');
     await page.locator('#wide').getByRole('searchbox').fill('');
     page.on('dialog', (dialog) => dialog.accept());
@@ -154,7 +198,7 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).click();
     await page.locator('#wide').getByRole('button', { name: '全部技能', exact: true }).click();
     await page.locator('#wide .dskm_card').filter({ hasText: 'documents' }).getByRole('button', { name: '查看/编辑', exact: true }).click();
-    await page.locator('#wide').getByRole('button', { name: '✏ 编辑', exact: true }).click();
+    await page.locator('#wide').getByRole('button', { name: '编辑', exact: true }).click();
     assert.equal(editedCwd, null, '技能库编辑器不得切换到工作区的同名副本');
     await page.locator('#wide textarea').fill('# 未保存草稿');
     assert.equal(typeof releaseToggle, 'function');
@@ -162,6 +206,6 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#compact .dskm_litem_off').filter({ hasText: 'documents' }).waitFor();
     assert.equal(await page.locator('#wide textarea').inputValue(), '# 未保存草稿');
     assert.deepEqual(errors, []);
-    console.log('UI 验收通过：宽屏、紧凑、深色、390px 均可点击导入并弹出目录选择，目录与附件完整上传并更新列表；无横向溢出；双面板删除、搜索、工作区选择同步；外部刷新保留编辑草稿；无 React 渲染错误。');
+    console.log('UI 验收通过。双栏、四栏、窄屏编辑及草稿保护、主题、导入、删除、搜索和面板同步均正常。');
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); server.close(); process.exitCode = 1; });
