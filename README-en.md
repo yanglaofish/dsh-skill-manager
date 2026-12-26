@@ -1,6 +1,37 @@
 # dsh-skill-manager
 
-**[DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) works with [Skill Manager 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1).** The plugin major follows the DSH minor version. All 0.3 release candidates from rc.2 use the 3.x line. [Installation](#install)
+Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
+
+## Install
+
+Check `dsh --version` or **About** on Desktop. For Web, run the matching command below. Keep the `@2` or `@3` suffix to avoid following npm’s `latest` tag across DSH generations.
+
+**DSH 0.3.x from 0.3.0-rc.2 · plugin 3.x**
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
+```
+
+**DSH 0.2.x from 0.2.0-rc.2 · plugin 2.x**
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
+```
+
+Run `dsh web` after installation. On Desktop, enter the npm package in the plugin manager. For GitHub installs, use the matching source in place of the npm package.
+
+| DSH | Desktop npm package | GitHub source |
+| --- | --- | --- |
+| 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
+| 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+
+[Plugin 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
+
+DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.x packages were built for DSH 0.1 and are deprecated.
+
+When a session selection is saved, the next model step uses it. The `/` menu can show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume workspace defaults.
+
+## Overview
 
 Version 3.0.1 keeps the skill list in place while a workspace or session selection refreshes ([#1](https://github.com/yanglaofish/dsh-skill-manager/issues/1)). It also retries temporary Windows lock creation failures without replaying a write.
 
@@ -26,33 +57,6 @@ It registers a native DSH skill provider for session selections and manages how 
 > **v4.1 milestone**: session layer unlocked to the full library set (one-click "back to follow", implicit auto-follow removed); detail modal consolidated into a single file browser (rendered Markdown preview, root directory node, draggable split — left ≥15%, height 30–80vh); workspace picker auto-fills from the session store (including panels never opened) and dead paths are pruned on read; the panel shows the plugin version badge.
 >
 > **v4.0 milestone**: single-file compatibility fully removed (directory form only), security hardening (path-traversal / zip-bomb / cwd-escape defenses), cross-platform (Windows / Linux / macOS), front-end size pre-checks, host service façade, error-boundary tests (165 assertions).
-
-## Install
-
-Check your DSH version with `dsh --version` or the desktop About page.
-
-| DSH core | Plugin | Verified on Windows |
-| --- | --- | --- |
-| `>=0.3.0-rc.2 <0.4.0-0` | **3.0.1** | Web on 0.3.0-rc.2, rc.4 and rc.5. Desktop runtime on 0.3.0-rc.5. |
-| 0.2.x from 0.2.0-rc.2 | 2.1.1 | [Previous branch](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) |
-| 0.1.x | 1.3.5 | Legacy version |
-
-For DSH 0.3.0-rc.5, use `@yanglaofish/dsh-skill-manager@3.0.1` in the desktop plugin manager. For Web, run the following commands.
-
-```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.1
-dsh web
-```
-
-For a GitHub installation, specify the 0.3 branch explicitly.
-
-```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
-```
-
-In a session, the next model step uses the saved selection. The Web `/` menu may still show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume tracking workspace defaults.
-
-Version 3.0.1 excludes DSH 0.4 previews. The deprecated plugin releases up to 4.3.5 belong to the original 0.1 generation.
 
 ## Usage
 
