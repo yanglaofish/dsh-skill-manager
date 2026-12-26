@@ -85,6 +85,33 @@ test('切换会话后旧响应不能覆盖新视图，勾选只写新会话且�
   assert.deepEqual(JSON.parse(writes[0].options.body), { sessionId: 'b', enabled: ['skill-b'], explicit: true });
 });
 
+for (const embed of [true, false]) {
+  test((embed ? '会话' : '工作区') + '勾选后回读期间保留列表并防止重复提交（#1）', async () => {
+    let writes = 0, release;
+    const reading = new Promise((resolve) => { release = resolve; });
+    const h = harness(async (_url, options) => {
+      if (options?.method === 'POST') { writes++; return response({ ok: true }); }
+      if (writes) await reading;
+      const data = payload('a');
+      if (writes) Object.assign(data.skills[0], { sessionEnabled: true, layer: 'workspace' });
+      return response(data);
+    });
+    h.render({ initialSessionId: 'a', cwd: 'C:/project-a', embed });
+    await h.settle();
+    const save = h.rows()[0].onToggle(true);
+    await h.settle();
+    const pending = h.rows()[0];
+    release();
+    await save;
+    await h.settle();
+    assert.equal(pending?.name, 'skill-a', '等待回读时不能卸载列表');
+    assert.equal(pending.disabled, true);
+    assert.equal(h.rows()[0].checked, true);
+    assert.equal(h.rows()[0].disabled, false);
+    assert.equal(writes, 1);
+  });
+}
+
 test('工作区设置页按选择的 cwd 查询，不绑定当前聊天的会话选择', async () => {
   const queries = [];
   const h = harness(async (url) => { queries.push(new URL(url, 'http://localhost')); return response({ ...payload('a'), session: { cwd: 'C:/chosen' } }); });

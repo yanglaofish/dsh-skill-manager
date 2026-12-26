@@ -1,6 +1,6 @@
 {
   "name": "@yanglaofish/dsh-skill-manager",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "Skill lifecycle manager for DSH 0.3.x: library, workspace and session selections with a read-only preset catalog",
   "type": "module",
   "main": "lib/index.js",

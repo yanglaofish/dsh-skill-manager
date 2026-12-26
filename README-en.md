@@ -1,5 +1,7 @@
 # dsh-skill-manager
 
+Version 3.0.1 keeps the skill list in place while a workspace or session selection refreshes ([#1](https://github.com/yanglaofish/dsh-skill-manager/issues/1)). It also retries temporary Windows lock creation failures without replaying a write.
+
 Version 3.0.0 supports DSH 0.3 starting at 0.3.0-rc.2. The panel uses the owner's authenticated DSH session. Library edits can be saved without selecting a workspace. Workspace search results open their own copies and cannot remove the library entry. Keep version 2.x for DSH 0.2.
 
 A DeepSeek Harness (DSH) plugin for listing, editing, importing, and managing skills across **library / workspace / session** layers. The library stores skills without enabling them; workspace selections provide session defaults, and each session may explicitly choose skills from the library.

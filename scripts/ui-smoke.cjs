@@ -141,8 +141,14 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#wide .dskm_card').filter({ hasText: 'research' }).getByRole('button', { name: '删除', exact: true }).click();
     await page.locator('#compact').getByText('没有找到匹配', { exact: false }).waitFor();
     for (const id of ['wide', 'compact']) await page.locator('#' + id).getByRole('button', { name: '工作区配置', exact: true }).click();
-    await page.locator('#wide .dskm_litem_off').filter({ hasText: 'documents' }).click();
+    const skillRow = page.locator('#wide .dskm_litem').filter({ hasText: 'documents' });
+    const originalRow = await skillRow.elementHandle();
+    await skillRow.click();
     await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).waitFor();
+    await page.locator('#wide .dskm_litem_on').filter({ hasText: 'documents' }).waitFor();
+    assert.equal(await originalRow.evaluate((row) => row.isConnected), true, '勾选刷新时应保留原列表行');
+    assert.equal(await originalRow.getAttribute('aria-pressed'), 'true');
+    await originalRow.dispose();
     // 另一面板发起的保存延迟完成，模拟编辑期间收到后台变更通知。
     holdToggle = true;
     await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).click();

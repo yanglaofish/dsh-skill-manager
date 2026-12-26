@@ -1,5 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import filesystem from 'node:fs/promises';
+import { syncBuiltinESMExports } from 'node:module';
+import { withManagerLock } from '../lib/safe-storage.js';
 import { mkdtemp, mkdir, copyFile, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,16 +19,22 @@ async function fixture(t) {
 
 function host(connection) {
   const routes = [], effects = [], services = { connection };
+  let ready;
   const ctx = {
     tools: { register() {} }, sessions: { list: () => [] },
     on() {}, provide() {}, logger: { info() {}, warn() {} },
     get: (name) => services[name],
-    effect(setup) { effects.push(setup()); },
+    effect(setup, label) {
+      const cleanup = setup();
+      if (label === 'skill-manager: pending migration') ready = cleanup();
+      else effects.push(cleanup);
+    },
     inject(_names, callback) { callback({ webServer: services.webServer }); },
   };
   services.webServer = { register(route) { routes.push(route); return () => {}; } };
   apply(ctx);
-  return { services, effects, async request(headers, method = 'GET', peer, path = '/unknown') {
+  effects.push(() => ready);
+  return { services, effects, ready, async request(headers, method = 'GET', peer, path = '/unknown') {
     const out = {};
     await routes[0].handler({ headers, method, url: '/skill-manager/api' + path }, {
       writeHead(status) { out.status = status; }, end(body) { out.body = body; },
@@ -51,6 +60,65 @@ test('DSH 0.3 使用已认证的身份读取技能，拒绝失效身份与伪造
   assert.equal((await h.request(headers, 'POST', peer, '/session/set')).status, 401);
   assert.equal((await h.request(headers, 'GET', {}, '/list')).status, 403);
   assert.equal((await h.request({ ...headers, peer: 'forged' }, 'GET', undefined, '/list')).status, 403);
+});
+
+// 模拟 Windows 在上一次释放锁时短暂拒绝新建同名文件。其他 I/O 仍走真实文件系统。
+function interruptLockOpen(t, failures, code = 'EPERM') {
+  const open = filesystem.open;
+  let attempts = 0;
+  const replacement = t.mock.method(filesystem, 'open', async (file, flags, ...rest) => {
+    if (flags === 'wx' && String(file).endsWith('.write.lock') && ++attempts <= failures) {
+      throw Object.assign(new Error('lock open ' + code), { code });
+    }
+    return open(file, flags, ...rest);
+  });
+  syncBuiltinESMExports();
+  t.after(() => { replacement.mock.restore(); syncBuiltinESMExports(); });
+  return () => attempts;
+}
+
+test('勾选后刷新技能列表时，短暂的锁文件 EPERM 不会导致 HTTP 500（#1）', async (t) => {
+  await fixture(t);
+  const h = host({});
+  t.after(async () => { for (const cleanup of h.effects.reverse()) await cleanup?.(); });
+  // 排除插件启动迁移对 open 调用次数的影响。
+  await h.ready;
+  const attempts = interruptLockOpen(t, 2);
+  const peer = { principal: { kind: 'owner' }, signal: new AbortController().signal };
+  const list = await h.request({ host: 'dsh.example.com:3003' }, 'GET', peer, '/list');
+  assert.equal(list.status, 200, list.body);
+  assert.equal(JSON.parse(list.body).ok, true);
+  assert.equal(attempts(), 3);
+});
+
+test('持续 EPERM 在有限次数后向上抛出，绝不无锁执行写入', async (t) => {
+  const root = await fixture(t);
+  const attempts = interruptLockOpen(t, Infinity);
+  let writes = 0;
+  await assert.rejects(withManagerLock(root, () => ++writes), { code: 'EPERM' });
+  assert.equal(writes, 0);
+  assert.equal(attempts(), 4);
+});
+
+test('普通权限拒绝直接抛出，不对其他错误进行重试', async (t) => {
+  const root = await fixture(t);
+  const attempts = interruptLockOpen(t, 1, 'EACCES');
+  await assert.rejects(withManagerLock(root, () => assert.fail('不应执行写入')), { code: 'EACCES' });
+  assert.equal(attempts(), 1);
+});
+
+test('重试仅限获取锁，业务失败不会重复执行或遗留写锁', async (t) => {
+  const root = await fixture(t);
+  const attempts = interruptLockOpen(t, 1);
+  let writes = 0;
+  await assert.rejects(withManagerLock(root, async () => {
+    writes++;
+    throw Object.assign(new Error('save failed'), { code: 'EPERM' });
+  }), { message: 'save failed' });
+  assert.equal(writes, 1);
+  assert.equal(attempts(), 2);
+  assert.equal(await withManagerLock(root, () => withManagerLock(root, () => 'ok')), 'ok');
+  assert.equal(attempts(), 3);
 });
 
 test('面板委托宿主校验可信域名、凭据与跨域请求，并读取后挂载的 connection', async (t) => {
