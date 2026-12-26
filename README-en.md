@@ -1,5 +1,9 @@
 # dsh-skill-manager
 
+**[DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) works with [Skill Manager 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1).** The plugin major follows the DSH minor version. All 0.3 release candidates from rc.2 use the 3.x line. [Installation](#install)
+
+This page is on the historical `master` branch. For DSH 0.3, use the [current guide](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) and target [dsh3.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x) for contributions.
+
 A DeepSeek Harness (DSH) plugin that provides a complete **management plane for agent skills** — unified listing, viewing, editing, importing, and enable/disable, with fine-grained control over *where and when* each skill takes effect via a three-layer model: **library / workspace / session**. The library only *stores* skills; enablement follows the project — a skill becomes visible to a workspace (and its sessions) only after it is toggled on there.
 
 DSH "skills" are Markdown files with YAML frontmatter — the reusable capability packages of agents. Once you accumulate many of them, they scatter across the global directory, per-project directories, and even presets, becoming hard to manage. dsh-skill-manager gathers all of that into a single management plane:
@@ -21,37 +25,30 @@ It does not change how DSH loads skills — it manages how skills are organized 
 
 ## Install
 
-**Pick the generation first**: the plugin's major version is the dsh generation it serves.
+Check your DSH version with `dsh --version` or the desktop About page.
 
-| Your dsh | Install | Command |
-|---|---|---|
-| `0.2.x` (current; the DeepSeek Harness desktop app) | **2.x** | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.0.1` |
-| `0.1.x` (older kernel) | `1.x` | `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^1.0.0` |
+| DSH core | Plugin | Verified on Windows |
+| --- | --- | --- |
+| `>=0.3.0-rc.2 <0.4.0-0` | **3.0.1** | Web on 0.3.0-rc.2, rc.4 and rc.5. Desktop runtime on 0.3.0-rc.5. |
+| 0.2.x from 0.2.0-rc.2 | 2.1.1 | [Previous branch](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) |
+| 0.1.x | 1.3.5 | Legacy version |
 
-> Upgrading from the old numbering: the historical `4.x` line is deprecated (`npm deprecate`); its last
-> release is `4.3.5`, equivalent to `1.3.5`. Moving from `4.x` to `2.x` needs an **explicit range change** —
-> `^4.3.5` will not float to `2.0.1` (2.0.1 is numerically smaller), which is the deliberate cost of
-> generation-aligned numbering: the version tells you the kernel it installs into.
-
-Choose either way (the package is published to npm — prebuilt, no build approval needed):
-
-**Option A: from npm (recommended)**
+For DSH 0.3.0-rc.5, use `@yanglaofish/dsh-skill-manager@3.0.1` in the desktop plugin manager. For Web, run the following commands.
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@^2.0.1
-```
-
-**Option B: from the GitHub source**
-
-```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager
-```
-
-Then start:
-
-```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.1
 dsh web
 ```
+
+For a GitHub installation, specify the 0.3 branch explicitly.
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
+```
+
+In a session, the next model step uses the saved selection. The Web `/` menu may still show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume tracking workspace defaults.
+
+Version 3.0.1 excludes DSH 0.4 previews. The deprecated plugin releases up to 4.3.5 belong to the original 0.1 generation.
 
 ## Usage
 
