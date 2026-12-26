@@ -12,6 +12,12 @@
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 ```
 
+`@3` 可能因 [pnpm 的新版本等待期](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)安装到较早的 3.x 版本。要直接安装 3.0.2，Web 版使用下面的命令，桌面版填写 `@yanglaofish/dsh-skill-manager@3.0.2`。
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.2
+```
+
 **DSH 0.2.x（从 0.2.0-rc.2 起）使用插件 2.x**
 
 ```sh

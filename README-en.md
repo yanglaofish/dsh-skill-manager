@@ -12,6 +12,12 @@ Check `dsh --version` or **About** on Desktop. For Web, run the matching command
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 ```
 
+The `@3` range can select an earlier 3.x release when [pnpm delays newly published versions](https://pnpm.io/settings/dependency-resolution#minimumreleaseage). To install 3.0.2 specifically, run the command below or enter `@yanglaofish/dsh-skill-manager@3.0.2` on Desktop.
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.2
+```
+
 **DSH 0.2.x from 0.2.0-rc.2 · plugin 2.x**
 
 ```sh
