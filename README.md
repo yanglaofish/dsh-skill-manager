@@ -1,8 +1,39 @@
 # dsh-skill-manager
 
-**[DSH 0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5) 请使用 [技能管理器 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1)。** DSH 0.3 对应插件 3.x，`rc.5` 表示第 5 个候选版。[查看安装方式](#安装)
+管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
 
-当前页面在旧版 `master` 分支。DSH 0.3 的[使用说明](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README.md)和[开发分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x)均在 `dsh3.x`。
+## 安装
+
+用 `dsh --version` 或桌面版的“关于”查看内核版本。Web 版按版本选择一条命令。请保留包名末尾的 `@2` 或 `@3`，省略后会跟随 npm 的 `latest`，可能装到与内核不兼容的版本。
+
+**DSH 0.3.x（从 0.3.0-rc.2 起）使用插件 3.x**
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
+```
+
+**DSH 0.2.x（从 0.2.0-rc.2 起）使用插件 2.x**
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
+```
+
+安装后运行 `dsh web`。桌面版在插件管理中填写下表的 npm 包名。从 GitHub 安装时，用同一行的安装源替换包名。
+
+| DSH | 桌面版 npm 包名 | GitHub 安装源 |
+| --- | --- | --- |
+| 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
+| 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+
+[插件 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
+
+本页位于旧版 `master` 分支。完整说明请看 [DSH 0.3 分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x)或 [DSH 0.2 分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x)。
+
+DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.x 用于 DSH 0.1，已经弃用。
+
+会话勾选保存后，下一次模型执行会使用新选择。Web 的 `/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。要恢复工作区默认配置，点击“回到跟随”。
+
+## 概述
 
 一个 DeepSeek Harness（DSH）插件：为 DSH 代理的**技能**提供完整的管理平面——统一查看、编辑、导入、管理，并按照「技能库 / 工作区 / 会话」三层模型精细控制每个技能在何时何地生效。**技能库只存技能，启用跟着项目走**：技能放进库中不会自动生效，只有某个工作区勾选启用后，该工作区（及其会话）才看得到它。
 
@@ -46,33 +77,6 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 > **v4.1 里程碑**：会话层放开为库全集自由勾选（「回到跟随」一键恢复，隐式回跟随移除）；技能详情模态收束为单一文件浏览（Markdown 渲染预览、根目录节点、左右 15%/高度 30–80% 可拖）；工作区列表自动补齐会话存储（含未打开面板的工作区）、死路径读即清、面板显示插件版本角标。
 >
 > **v4.0 里程碑**：彻底移除单文件兼容（统一目录形式）、安全加固（路径穿越/zip 炸弹/越权 cwd 全防线）、平台兼容（Windows / Linux / macOS 均可部署）、前端体积预检、宿主服务门面、错误边界测试（165 条）。
-
-## 安装
-
-用 `dsh --version` 或桌面版的“关于”查看 DSH 版本。
-
-| DSH 内核 | 插件版本 | 验证范围与说明 |
-| --- | --- | --- |
-| `>=0.3.0-rc.2 <0.4.0-0` | **3.0.1** | Windows Web 实测 0.3.0-rc.2、rc.4、rc.5，桌面内核实测 0.3.0-rc.5 |
-| 0.2 系列，从 0.2.0-rc.2 起 | 2.1.1 | [旧版维护分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) |
-| 0.1 系列 | 1.3.5 | 旧版 |
-
-DSH 0.3.0-rc.5 桌面版请在插件管理中添加 `@yanglaofish/dsh-skill-manager@3.0.1`。Web 版可运行以下命令。
-
-```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.1
-dsh web
-```
-
-从 GitHub 安装时，请显式指定 0.3 对应的分支。
-
-```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh3.x
-```
-
-会话勾选保存后，下一次模型执行会使用新选择。Web 的 `/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。要恢复工作区默认配置，点击“回到跟随”。
-
-插件 3.0.1 不支持 DSH 0.4 预览版。已弃用的旧编号 4.x（至 4.3.5）面向 DSH 0.1。
 
 ## 使用
 
