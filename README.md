@@ -25,7 +25,7 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 | 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
-[插件 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
+[插件 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
 
 本页位于旧版 `master` 分支。完整说明请看 [DSH 0.3 分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x)或 [DSH 0.2 分支](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x)。
 

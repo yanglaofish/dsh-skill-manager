@@ -25,7 +25,7 @@ Run `dsh web` after installation. On Desktop, enter the npm package in the plugi
 | 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
-[Plugin 3.0.1](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.1) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
+[Plugin 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
 
 This page is on the older `master` branch. Follow the [0.3 guide](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) or the [0.2 guide](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) for your version.
 
