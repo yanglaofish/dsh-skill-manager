@@ -4,7 +4,15 @@
 
 ## 安装
 
-用 `dsh --version` 或桌面版的“关于”查看内核版本。Web 版按版本选择一条命令。请保留包名末尾的 `@2` 或 `@3`，省略后会跟随 npm 的 `latest`，可能装到与内核不兼容的版本。
+**DSH 0.4.0-rc.1 和 rc.2（插件预发布版）**
+
+发布后，桌面版填写 `@yanglaofish/dsh-skill-manager@4.4.0-rc.1`。Web 版使用以下命令。面板仅允许通过宿主认证的所有者访问。
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1
+```
+
+用 `dsh --version` 或桌面版的“关于”查看内核版本。Web 版按版本选择一条命令。以下旧版请保留包名末尾的 `@2` 或 `@3`，省略后会跟随 npm 的 `latest`，可能装到与内核不兼容的版本。
 
 **DSH 0.3.x（从 0.3.0-rc.2 起）使用插件 3.x**
 
@@ -27,7 +35,7 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 
 [插件 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
 
-DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.x 用于 DSH 0.1，已经弃用。
+DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.3.0 至 4.3.5 用于 DSH 0.1，已经弃用。
 
 会话勾选保存后，下一次模型执行会使用新选择。Web 的 `/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。要恢复工作区默认配置，点击“回到跟随”。
 

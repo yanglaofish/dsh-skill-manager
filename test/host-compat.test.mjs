@@ -266,3 +266,22 @@ test('provider 构造失败并重试时，不残留全局刷新监听器', async
   h.notify();
   assert.equal(agent.ctx.state.invalidations ?? 0, 0, '卸载后也不能残留失效回调');
 });
+
+test('DSH 0.4 两参数路由只接受通过 admit 的有效所有者', async (t) => {
+  await fixture(t)
+  const h = host()
+  const request = () => h.request({ host: 'localhost:3080' })
+  h.services.connection = { isTrustedRequest: () => true }
+  assert.equal((await request()).status, 403)
+  let result = { rejection: 401 }
+  h.services.connection.admit = () => result
+  assert.equal((await request()).status, 401)
+  const controller = new AbortController()
+  result = { peer: { principal: { kind: 'guest' }, signal: controller.signal } }
+  assert.equal((await request()).status, 403)
+  result.peer.principal.kind = 'owner'
+  assert.equal((await request()).status, 404)
+  controller.abort()
+  assert.equal((await request()).status, 403)
+  for (const cleanup of h.effects.reverse()) await cleanup?.();
+})
