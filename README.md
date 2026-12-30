@@ -2,22 +2,62 @@
 
 管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
 
-## 安装
+## 选择适合你的 DSH 版本
+
+先用 `dsh --version` 或桌面版的「关于」查看内核版本。默认分支 `master` 与 `dsh4.x` 同步，提供 DSH 0.4 的最新代码。`dsh3.x` 和 `dsh2.x` 分别保留对应代际的实现。
+
+| DSH 内核 | 已发布的 npm 安装源 | GitHub 安装源 |
+| --- | --- | --- |
+| 0.4.x 从 0.4.0-rc.1 起 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x) 从 0.3.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
+| [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) 从 0.2.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+
+**要使用技能包，请在 DSH 0.4 上安装 GitHub 版。** 当前源码为 `4.4.0-rc.2`，npm 的 `4.4.0-rc.1` 尚无技能包。桌面版在插件管理中填写表格里的 GitHub 安装源，Web 版运行下面的命令。安装后重新启动对应的 DSH 实例。
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh4.x
+```
+
+请保留版本后缀。无后缀会跟随 npm 的 `latest`，单写 `@4` 也可能选到为 DSH 0.1 发布的旧版 4.3.5。
+
+## 技能包与会话控制
+
+默认双栏，可切换四栏或「按包」。点击技能卡片即可查看和编辑。已有技能和新导入的独立技能都能加入多个包。
+
+在 DSH `0.4.0-rc.2` 和 `0.4.1-alpha.1` 上，进入会话的「技能」页，勾选单个技能、切换整包或点「回到跟随」。保存成功后，回到对话输入 `/` 就会看到新的技能列表。这个[兼容方案](docs/ui-layout.md#会话内的斜杠候选)只刷新当前窗口里做过修改的会话。
+
+在「技能库 → 技能包」新建「前端开发」和「后端开发」，两边都选上 `code-review`。在「工作区配置 → 按包」开启两个包，技能列表仍只有一项 `code-review`。停用任意一个包，另一个包仍能使用它。会话中的「技能」页也支持按包选择。
+
+从「技能包 → 从 GitHub 导入」粘贴公开仓库或子目录链接，扫描后勾选所需技能。仓库链接和「检查更新」在包名旁显示。检查后只更新你勾选的成员。自建、目录和 ZIP 包显示「自建」，保留手工管理。详见[操作与限制](docs/skill-packages.md)和[来源管理需求 #4](https://github.com/yanglaofish/dsh-skill-manager/issues/4)。
+
+### 按启用状态筛选
+
+「全部技能 → 导入技能」仍然按独立技能入库。已有技能可从「技能包 → 新建技能包」勾选，也可通过「编辑成员」加入已有包。标签「包 · 前端开发 +1」表示同时属于两个包，调用时仍用 `/code-review`。
+
+「筛选」菜单可以同时选择多个包，列表会合并所选包的成员，共享技能只显示一次。选择「未分包」可找出尚未归类的用户技能。在成员编辑器里也可按包筛选，再用「全选当前」批量添加。
+
+点击搜索栏旁的「筛选」，勾选「仅看启用」或「仅看未启用」，再次点击或选择「全部」可取消筛选。按钮上的数字表示已选条件数。技能库和工作区配置按所选工作区判断，会话面板按当前会话的实际选择判断。可以继续输入关键词缩小范围。筛选不会改动启用状态，只读预设仅在「全部」中显示。
+
+## 已发布版本的安装方式
 
 **DSH 0.4.0-rc.1 和 rc.2（插件预发布版）**
 
-发布后，桌面版填写 `@yanglaofish/dsh-skill-manager@4.4.0-rc.1`。Web 版使用以下命令。面板仅允许通过宿主认证的所有者访问。
+桌面版填写 `@yanglaofish/dsh-skill-manager@4.4.0-rc.1`。Web 版使用以下命令。面板仅允许通过宿主认证的所有者访问。
 
 ```sh
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1
 ```
 
-用 `dsh --version` 或桌面版的“关于”查看内核版本。Web 版按版本选择一条命令。以下旧版请保留包名末尾的 `@2` 或 `@3`，省略后会跟随 npm 的 `latest`，可能装到与内核不兼容的版本。
-
 **DSH 0.3.x（从 0.3.0-rc.2 起）使用插件 3.x**
 
 ```sh
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
+```
+
+`@3` 可能因 [pnpm 的新版本等待期](https://pnpm.io/settings/dependency-resolution#minimumreleaseage)安装到较早的 3.x 版本。要直接安装 3.0.2，Web 版使用下面的命令，桌面版填写 `@yanglaofish/dsh-skill-manager@3.0.2`。
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.2
 ```
 
 **DSH 0.2.x（从 0.2.0-rc.2 起）使用插件 2.x**
@@ -26,18 +66,13 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 ```
 
-安装后运行 `dsh web`。桌面版在插件管理中填写下表的 npm 包名。从 GitHub 安装时，用同一行的安装源替换包名。
-
-| DSH | 桌面版 npm 包名 | GitHub 安装源 |
-| --- | --- | --- |
-| 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
-| 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+Web 版安装后运行 `dsh web`。
 
 [插件 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) 支持 DSH `>=0.3.0-rc.2 <0.4.0-0`。Windows 实测覆盖 Web 0.3.0-rc.2、rc.4、rc.5 和桌面内核 [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5)。在 DSH 0.2.2-rc.5 上实测，`@2` 安装的是 2.1.1。
 
 DSH 0.1 用户可安装 `@yanglaofish/dsh-skill-manager@1`。旧编号 4.3.0 至 4.3.5 用于 DSH 0.1，已经弃用。
 
-会话勾选保存后，下一次模型执行会使用新选择。Web 的 `/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。要恢复工作区默认配置，点击“回到跟随”。
+会话勾选保存后，下一次模型执行会使用新选择。在没有上述候选刷新兼容处理的版本上，`/` 菜单可能保留旧候选，可以直接输入完整的 `/技能名`，或保存草稿后刷新页面。
 
 ## 概述
 
@@ -170,7 +205,7 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 
 **推荐：页面管理** —— 启动 `dsh web` 后，进入设置 → 技能管理：
 
-技能以包含 `SKILL.md` 的文件夹保存。点“查看/编辑”或“查看”打开文件，点“编辑”修改内容，再用顶部的“保存”或“取消”完成操作。单个文件的保存上限为 2 MB。可通过“导入技能”批量导入技能文件夹。
+技能以包含 `SKILL.md` 的文件夹保存。在“全部技能”或搜索结果中点击技能卡片即可打开详情，也可以聚焦技能名后按 Enter 或空格。点详情中的“编辑”修改内容，再用顶部的“保存”或“取消”完成操作。单个文件的保存上限为 2 MB。可通过“导入技能”批量导入技能文件夹。
 - **工作区技能**标签页：顶部下拉选择工作区（自动定位当前会话的工作区），下方列出该工作区启用的技能（未启用行灰描边）；preset 技能只读并标注所属预设。
 - **搜索框**：输入关键词即跨全部层级全文检索（名称/描述/whenToUse/正文），结果标注命中字段与上下文片段。
 - **会话页「技能」tab**：查看并临时调整当前会话启用的技能子集。
