@@ -11,9 +11,9 @@
 #     会被拒绝，这不是失败，是 npm 的设计。
 #
 # 典型用法（本仓库的世代重编号）：
-#   把老编号 4.x 线整体弃用，指到新编号：
+#   仅对老编号的精确版本操作，避免影响新一代 4.4.x。
 #     operation = deprecate
-#     target    = @yanglaofish/dsh-skill-manager@^4.0.0
+#     target    = @yanglaofish/dsh-skill-manager@4.3.5
 #     message   = "..."
 name: npm admin (deprecate / unpublish)
 
@@ -29,7 +29,7 @@ on:
           - deprecate
           - unpublish
       target:
-        description: '精确的 package@version 或 package@range，例如 @yanglaofish/dsh-skill-manager@^4.0.0'
+        description: '优先指定精确版本，例如 @yanglaofish/dsh-skill-manager@4.3.5'
         required: true
       message:
         description: '弃用提示（仅 deprecate 用）'
