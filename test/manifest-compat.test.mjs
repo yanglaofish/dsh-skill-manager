@@ -174,7 +174,7 @@ async function callHandler(state, method, url, payload) {
     writeHead: (status) => { out.status = status },
     end: (body) => { out.body = String(body ?? '') },
   }
-  await state.routes[0].handler(req, res)
+  await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
   return out
 }
 
@@ -473,7 +473,7 @@ test('会话视角解析：有活体 Agent 时用它的 preset scope 服务，�
       headers: { host: '127.0.0.1:3080' },
     }
     const res = { writeHead: (status) => { out.status = status }, end: (body) => { out.body = String(body) } }
-    await state.routes[0].handler(req, res)
+    await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
     return out
   }
 
