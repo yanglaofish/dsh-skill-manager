@@ -202,8 +202,18 @@ const server = http.createServer(async (req, res) => {
     const compactPanel = page.locator('#compact');
     await compactPanel.getByRole('button', { name: '全部技能', exact: true }).click();
     await compactPanel.getByRole('searchbox').fill('');
-    const status = compactPanel.getByLabel('启用状态', { exact: true });
-    await status.selectOption({ label: '仅看启用' });
+    const filter = compactPanel.getByRole('button', { name: '筛选技能', exact: true });
+    const menu = compactPanel.getByRole('dialog', { name: '技能筛选' });
+    const status = async label => {
+      await filter.click();
+      await menu.getByRole('checkbox', { name: label, exact: true }).check();
+      const count = label === '全部' ? '0' : '1';
+      await menu.getByText('已选 ' + count + ' 项', { exact: true }).waitFor();
+      assert.equal(await filter.locator('.dskm_filtercount').textContent(), count);
+      await page.keyboard.press('Escape');
+      await menu.waitFor({ state: 'hidden' });
+    };
+    await status('仅看启用');
     await compactPanel.getByText('documents', { exact: true }).waitFor();
     assert.equal(await compactPanel.locator('.dskm_litem').count(), 1);
     const workspace = compactPanel.getByRole('combobox', { name: '工作区', exact: true });
@@ -214,9 +224,9 @@ const server = http.createServer(async (req, res) => {
     await workspace.selectOption('E:/Projects/skills-demo');
     await compactPanel.getByText('documents', { exact: true }).waitFor();
     await compactPanel.getByRole('searchbox').fill('');
-    await status.selectOption({ label: '仅看未启用' });
+    await status('仅看未启用');
     assert.equal(await compactPanel.getByText('documents', { exact: true }).count(), 0);
-    await status.selectOption({ label: '全部' });
+    await status('全部');
     await compactPanel.getByRole('button', { name: '工作区配置', exact: true }).click();
     // 另一面板发起的保存延迟完成，模拟编辑期间收到后台变更通知。
     holdToggle = true;
