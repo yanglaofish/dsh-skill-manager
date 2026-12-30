@@ -4,7 +4,7 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 ## Skill packages preview
 
-This branch targets DSH 0.4. Preview `4.4.0-poc.5` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
+This branch targets DSH 0.4. Preview `4.4.0-poc.6` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
@@ -82,7 +82,7 @@ It registers a native DSH skill provider for session selections and manages how 
 
 **Recommended: manage from the UI** — after starting `dsh web`, open Settings → Skill Management:
 
-- Open **View** or **View/Edit** to inspect the root `SKILL.md` file. Select **Edit** to change the source. Use **Save**, Ctrl+S or ⌘+S to write the file (up to 2 MB). On narrow screens the folder button opens the file list.
+- Click a skill card in the library or search results to open its root `SKILL.md`. You can also focus the skill name and press Enter or Space. Select **Edit** to change the source. Use **Save**, Ctrl+S or ⌘+S to write the file (up to 2 MB). On narrow screens the folder button opens the file list.
 - **Workspace skills** tab: pick a workspace from the dropdown at the top (auto-resolves the current session's workspace); the list below shows which skills are enabled there (disabled rows get a grey outline); preset skills are read-only and labelled with their owning preset.
 - **Search box**: type a keyword for cross-layer full-text search (name / description / whenToUse / body); results annotate hit fields and show context snippets.
 - **Conversation "Skills" tab**: view and temporarily adjust the current session's enabled skills.

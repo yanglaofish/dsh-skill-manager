@@ -137,9 +137,19 @@ const server = http.createServer(async (req, res) => {
       for (const [mode, count] of [['双栏', 2], ['四栏', 4]]) {
         await manager.getByRole('button', { name: mode, exact: true }).click();
         await checkGrid(manager, count);
+        const card = manager.locator('.dskm_card').filter({ hasText: 'code-review' });
+        assert.equal(await manager.getByRole('button', { name: /^(查看|查看\/编辑)$/ }).count(), 0, '卡片不再单列查看按钮');
+        const detail = manager.getByRole('dialog', { name: 'code-review', exact: true });
+        // Hit the description and the padding, independently of the title.
+        if (count === 2) await card.locator('.dskm_carddesc').click();
+        else await card.click({ position: { x: 3, y: 3 } });
+        await detail.getByRole('button', { name: '编辑', exact: true }).waitFor({ timeout: 3000 });
+        await page.keyboard.press('Escape');
+        await detail.waitFor({ state: 'detached' });
+        assert.equal(await card.getAttribute('aria-pressed'), null, '打开详情不应切换启用状态');
       }
       if (width === 390) {
-        await manager.locator('.dskm_card').first().getByTitle('查看 / 编辑技能内容').click();
+        await manager.getByText('code-review', { exact: true }).click();
         const dialog = page.getByRole('dialog');
         await dialog.getByRole('button', { name: '编辑', exact: true }).click();
         const area = dialog.locator('textarea');
@@ -175,9 +185,32 @@ const server = http.createServer(async (req, res) => {
     await page.setViewportSize({ width: 1400, height: 900 }); await page.goto(url + '?pair');
     await page.locator('#wide').getByText('code-review', { exact: true }).waitFor();
     await page.locator('#compact').getByText('code-review', { exact: true }).waitFor();
+    const wide = page.locator('#wide');
+    const preset = wide.locator('.dskm_card').filter({ hasText: 'preset-example' });
+    await preset.click();
+    assert.equal(await preset.getByRole('button').count(), 0);
+    assert.equal(await page.getByRole('dialog').count(), 0, '预设不应误开同名用户技能');
+    const review = wide.locator('.dskm_card').filter({ hasText: 'code-review' });
+    const open = review.getByRole('button', { name: '打开 code-review', exact: true });
+    for (const key of ['Enter', 'Space']) {
+      await open.press(key);
+      const detail = wide.getByRole('dialog', { name: 'code-review', exact: true });
+      await detail.waitFor();
+      await page.keyboard.press('Escape');
+      await detail.waitFor({ state: 'detached' });
+    }
+    const remove = review.getByRole('button', { name: '删除', exact: true });
+    for (const key of ['Enter', 'Space']) {
+      const confirmation = page.waitForEvent('dialog', { timeout: 3000 });
+      page.once('dialog', dialog => dialog.dismiss());
+      await remove.press(key);
+      assert.equal((await confirmation).type(), 'confirm');
+      assert.equal(await page.getByRole('dialog').count(), 0, '取消删除不应打开详情');
+      assert.equal(await review.count(), 1);
+    }
     await page.locator('#wide').getByRole('searchbox').fill('project-only');
     const found = page.locator('#wide .dskm_card').filter({ hasText: 'project-only' });
-    await found.getByRole('button', { name: '查看/编辑', exact: true }).click();
+    await found.locator('.dskm_cardtag').click();
     await page.locator('#wide .dskm_ftedit').waitFor();
     assert.equal(editedCwd, 'E:/Projects/other', '工作区命中必须编辑来源工作区的副本');
     await page.locator('#wide').getByRole('button', { name: '关闭' }).click();
@@ -186,6 +219,7 @@ const server = http.createServer(async (req, res) => {
     page.on('dialog', (dialog) => dialog.accept());
     await page.locator('#wide .dskm_card').filter({ hasText: 'code-review' }).getByRole('button', { name: '删除', exact: true }).click();
     await page.locator('#compact').getByText('code-review', { exact: true }).waitFor({ state: 'detached' });
+    assert.equal(await page.getByRole('dialog').count(), 0, '确认删除不应打开详情');
     await page.locator('#compact').getByRole('searchbox').fill('research');
     await page.locator('#compact').getByText('research', { exact: true }).waitFor();
     await page.locator('#wide .dskm_card').filter({ hasText: 'research' }).getByRole('button', { name: '删除', exact: true }).click();
@@ -232,7 +266,7 @@ const server = http.createServer(async (req, res) => {
     holdToggle = true;
     await page.locator('#compact .dskm_card_on').filter({ hasText: 'documents' }).click();
     await page.locator('#wide').getByRole('button', { name: '全部技能', exact: true }).click();
-    await page.locator('#wide .dskm_card').filter({ hasText: 'documents' }).getByRole('button', { name: '查看/编辑', exact: true }).click();
+    await page.locator('#wide .dskm_card').filter({ hasText: 'documents' }).click();
     await page.locator('#wide').getByRole('button', { name: '编辑', exact: true }).click();
     assert.equal(editedCwd, null, '技能库编辑器不得切换到工作区的同名副本');
     await page.locator('#wide textarea').fill('# 未保存草稿');
@@ -241,6 +275,6 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#compact .dskm_card_off').filter({ hasText: 'documents' }).waitFor();
     assert.equal(await page.locator('#wide textarea').inputValue(), '# 未保存草稿');
     assert.deepEqual(errors, []);
-    console.log('UI 验收通过。双栏、四栏、窄屏编辑及草稿保护、主题、导入、删除、搜索和面板同步均正常。');
+    console.log('UI 验收通过。整卡打开、键盘操作、双栏、四栏、窄屏编辑及草稿保护、主题、导入、删除、搜索和面板同步均正常。');
   } finally { await browser.close(); server.close(); }
 })().catch((error) => { console.error(error); server.close(); process.exitCode = 1; });
