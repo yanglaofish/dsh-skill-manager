@@ -1,5 +1,5 @@
 /**
- * 运行时世代兼容性护栏（dsh 0.2 / 插件 2.x）。
+ * 运行时世代兼容性护栏（dsh 0.4 / 插件 4.x）。
  *
  * 为什么必须有这个文件：它拦的每一类问题在单测里都是**静默**的。
  *
@@ -47,7 +47,7 @@ const clientCode = codeLines(clientSource)
 
 /** 本插件声明支持的运行时世代。版本约定（用户定案）：插件大版本 = dsh 代际，
  *  1.x 服务 dsh 0.1.x，2.x 服务 dsh 0.2.x，peer 范围只声明真正验证过的世代。 */
-const SUPPORTED_RUNTIMES = ['0.2.0-rc.2', '0.2.9']
+const SUPPORTED_RUNTIMES = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.0']
 
 // ---------------------------------------------------------------- semver 子集
 
@@ -174,7 +174,7 @@ async function callHandler(state, method, url, payload) {
     writeHead: (status) => { out.status = status },
     end: (body) => { out.body = String(body ?? '') },
   }
-  await state.routes[0].handler(req, res)
+  await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
   return out
 }
 
@@ -187,9 +187,10 @@ function seedLibrarySkill(name) {
 
 const HOME = mkdtempSync(path.join(tmpdir(), 'skm-compat-'))
 process.env.DSH_HOME = HOME
+process.env.DSH_AGENTS_HOME = path.join(HOME, 'agents')
 mkdirSync(path.join(HOME, 'skill-manager', 'library'), { recursive: true })
 
-const { apply, setSessionSkills } = await import('../lib/index.js')
+const { apply, registerWorkspace, setSessionSkills } = await import('../lib/index.js')
 
 test.after(() => { rmSync(HOME, { recursive: true, force: true }) })
 
@@ -201,6 +202,9 @@ test('每一条 @deepseek-ai/dsh* peer 范围都覆盖声明支持的运行世�
     .filter(([name]) => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-'))
   assert.ok(dshPeers.length > 0, '清单必须声明它依赖的 dsh peer 范围（否则世代守卫形同虚设）')
   for (const [name, range] of dshPeers) {
+    for (const other of ['0.2.1-rc.3', '0.3.0-rc.1', '0.3.0', '0.4.0-alpha.1', '0.5.0-rc.1']) {
+      assert.equal(satisfies(other, range), false, `${name} 必须排除 ${other}`)
+    }
     for (const runtime of SUPPORTED_RUNTIMES) {
       assert.ok(
         satisfies(runtime, range),
@@ -296,6 +300,32 @@ test('客户端“当前会话”读法符合 0.2 会话快照的形状', () => 
 })
 
 // ---------------------------------------------------------------- host 侧行为护栏
+
+test('技能库可以在未选择工作区时保存，错误或失效的工作区不会改写同名库文件', async (t) => {
+  const { ctx, state } = makeCtx()
+  const ws = fakeWebServer(state)
+  ctx.get = (name) => name === 'webServer' ? ws : undefined
+  apply(ctx)
+  t.after(() => runEffects(state))
+  const name = 'library-save'
+  seedLibrarySkill(name)
+  const library = path.join(HOME, 'skill-manager', 'library', name, 'SKILL.md')
+  const content = `---\nname: ${name}\ndescription: 保存测试\n---\n技能库新正文`
+  const save = (fields) => callHandler(state, 'POST', '/skill-manager/api/skill-file',
+    { name, path: 'SKILL.md', ...fields })
+  const saved = await save({ content })
+  assert.equal(saved.status, 200, saved.body)
+  assert.equal(JSON.parse(saved.body).ok, true)
+  assert.equal(readFileSync(library, 'utf8'), content)
+  assert.equal((await save({})).status, 400)
+  assert.equal(JSON.parse((await save({ path: '../outside.md', content: 'bad' })).body).ok, false)
+  const cwd = path.join(HOME, 'fresh-workspace')
+  mkdirSync(cwd, { recursive: true })
+  assert.equal((await save({ cwd, content: 'bad' })).status, 403)
+  await registerWorkspace(cwd)
+  assert.equal(JSON.parse((await save({ cwd, content: 'bad' })).body).ok, false)
+  assert.equal(readFileSync(library, 'utf8'), content)
+})
 
 test('webServer 晚到也能注册；插件重载时 disposer 会真正执行', async () => {
   const { ctx, state } = makeCtx()
@@ -443,7 +473,7 @@ test('会话视角解析：有活体 Agent 时用它的 preset scope 服务，�
       headers: { host: '127.0.0.1:3080' },
     }
     const res = { writeHead: (status) => { out.status = status }, end: (body) => { out.body = String(body) } }
-    await state.routes[0].handler(req, res)
+    await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
     return out
   }
 
@@ -462,6 +492,40 @@ test('会话视角解析：有活体 Agent 时用它的 preset scope 服务，�
 })
 
 // ---------------------------------------------------------------- 会话层回归（实测报告）
+
+test('技能包 API 支持全库索引和独立会话，忽略会话外的 cwd，不能写入未登记工作区', async () => {
+  const cwd = path.join(HOME, 'package-project')
+  mkdirSync(cwd, { recursive: true })
+  seedLibrarySkill('package-member')
+  const session = { id: 'pkg-session', header: { cwd } }
+  const { ctx, state } = makeCtx()
+  const ws = fakeWebServer(state)
+  ctx.get = name => name === 'webServer' ? ws : undefined
+  ctx.sessions = { list: () => [session], get: id => id === session.id ? session : undefined }
+  apply(ctx)
+  const request = async (endpoint, body) => {
+    const res = await callHandler(state, body ? 'POST' : 'GET', '/skill-manager/api/' + endpoint, body)
+    return JSON.parse(res.body)
+  }
+  try {
+    const saved = await request('packages/save', { name: '开发', members: ['package-member'] })
+    assert.equal(saved.ok, true)
+    const id = saved.package.id
+    assert.ok((await request('list')).packages.some(p => p.id === id))
+    const other = path.join(HOME, 'not-registered')
+    assert.equal((await request('workspace/package', { id, cwd: other, enable: true })).ok, false)
+    assert.equal((await request('session/package', { id, enable: true })).ok, false)
+    assert.equal((await request('session/package', { sessionId: session.id, id, cwd: other, enable: true })).ok, true)
+    const view = await request('view?sessionId=pkg-session')
+    assert.equal(view.session.cwd, cwd)
+    assert.deepEqual(view.session.enabled, ['package-member'])
+    assert.equal(view.packages.find(p => p.id === id).active, true)
+    assert.equal((await request('view?cwd=' + encodeURIComponent(cwd))).packages.find(p => p.id === id).active, false)
+    assert.equal((await request('workspace/package', { id, cwd, enable: true })).ok, true)
+    assert.equal((await request('packages/delete', { id })).ok, true)
+    assert.deepEqual((await request('view?sessionId=pkg-session')).session.enabled, [])
+  } finally { await runEffects(state) }
+})
 
 test('会话从未保存过插件状态时，/view 也必须回传生效的工作区', async () => {
   // 回归：`session.cwd` 原先回传的是"已保存的 cwd"，而没写过插件状态的会话

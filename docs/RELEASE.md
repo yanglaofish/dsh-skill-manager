@@ -13,7 +13,7 @@
      ▼
  git commit ──push──► GitHub ──tag vX.Y.Z──► Actions: 单测 → npm publish → 淘宝强制同步
                                                                               │
-                                                          npmmirror latest 到位
+                                                          npmmirror 对应渠道同步
                                                                               ▼
                                                      web profile（非 junction，registry 安装）
                                                                               │
@@ -87,13 +87,16 @@ UTF-8 写回，整文件变乱码。
 > 改走 CI 之后这类问题不会再发生：workflow 从 **tag 指向的 commit** 检出并打包，
 > 发布内容恒等于该 commit 的树。这也是"先 commit 再打 tag"必须严格照做的原因。
 
+在对应代际的分支上准备版本。当前 4.x 先通过 PR 合入 `dsh4.x`，再同步到 `master`。以下命令仅用于已经确认要发布的版本。打标签前核对远端文件树、版本号和测试结果。
+
 ```powershell
-cd D:\个人材料\Agent\dsh-workspace\dsh-skill-manager
-git status                      # 确认没有意外文件；package-lock.json 在 .gitignore 里，属正常
-npm version <X.Y.Z> --no-git-tag-version
-git commit -am "release: X.Y.Z"
-git tag vX.Y.Z
-git push origin master --tags
+git fetch origin
+git diff --exit-code origin/dsh4.x origin/master
+if ($LASTEXITCODE) { throw '两条主线内容不同' }
+$version = (git show origin/master:package.json | ConvertFrom-Json).version
+git tag "v$version" origin/master
+if ($LASTEXITCODE) { throw '创建版本标签失败' }
+git push origin "refs/tags/v$version"
 ```
 
 ### git 推送的代理坑（实测）
@@ -105,7 +108,7 @@ git 全局 config 里可能写死了过期的 `http.proxy`，离开公司网或�
 # 先暖一下当前系统代理（.NET 会自动带 NTLM 协商）
 Invoke-WebRequest https://github.com -UseBasicParsing -TimeoutSec 20 | Out-Null
 # 用 -c 临时覆盖写死的 config（不要改全局，避免下次又踩）
-git -c http.proxy=$env:HTTP_PROXY push origin master --tags
+git -c http.proxy=$env:HTTP_PROXY push origin "refs/tags/v$version"
 ```
 
 ---
@@ -118,23 +121,14 @@ tag 推上去后，GitHub runner（不在公司网内，绕开 SWG 上传拦截�
 2. `node --check` + 单测；
 3. **幂等**发布：该版本已在 npmjs 上就跳过，所以"先本地发、后补 tag"或重跑同一个 tag 都不会打红；
 4. **淘宝源强制同步**（用户铁律"不许干等"）：每轮先
-   `PUT https://registry.npmmirror.com/-/sync?name=%40yanglaofish%2Fdsh-skill-manager`
-   再轮询 `dist-tags.latest`，最多 60 轮、每轮间隔 8 秒，直到等于本次版本才成功退出。
+   `PUT https://registry.npmmirror.com/@yanglaofish%2Fdsh-skill-manager/sync`
+   再核对镜像中的版本号和渠道。最多 60 轮，每轮间隔 8 秒。
 
-> **代际对齐编号必须显式指定 dist-tag（2026-10-08 实测）**：版本号低于现役 `latest` 时，npm
-> **拒绝隐式打 latest**：
-> ```
-> npm error Cannot implicitly apply the "latest" tag because previously published
-> version 4.3.5 is higher than the new version 2.0.1. You must specify a tag using --tag.
-> ```
-> workflow 已按 major 自动选择：`major ≥ 2` → `--tag latest`（**必须**接管，否则 `npm i`
-> 仍装旧 4.x）；`major = 1` → `--tag legacy`（历史线不抢 latest，且 tag 名**不能**是合法
-> semver range —— `--tag v1` 会被 npm 直接拒绝）。显式 latest 再被拒时，退化为
-> "发到临时 `pending` tag + `npm dist-tag add … latest`"。
+当前 4.x 的流水线只接受与 `package.json` 一致的 `v<版本号>` 标签。alpha 使用 `alpha`，beta 和 rc 使用 `next`，正式版使用 `latest`。新版本发布时还会核对 2.x 和 3.x 的正式版渠道。详见[版本约定](VERSIONING.md)。
 
 > ⚠️ 两个已踩过的坑，改这个 workflow 时别改回去：
-> - 端点是**查询参数**式 `/-/sync?name=…`（201）；路径式 `/-/sync/@scope%2Fname` 返回 **404**。
->   旧写法被 `|| true` 吞掉，看起来"同步过了"，实际一直靠懒同步兜底。
+> - **2026-10-28 更正**：使用 `/:fullname/sync`。旧 `/-/sync?name=…` 虽返回 201，
+>   任务日志却显示在同步名为 `-` 的包。只看入队状态码不能证明目标正确。
 > - `PUT` 返回 201 只是**入队确认**，不等于同步完成。实测要 11~33 轮（2~4 分钟），所以必须
 >   每轮**重发**再轮询，只发一次会 stuck。
 >
@@ -144,7 +138,7 @@ tag 推上去后，GitHub runner（不在公司网内，绕开 SWG 上传拦截�
 ### 本地兜底：手动触发淘宝同步
 
 ```powershell
-curl.exe -sS -X PUT "https://registry.npmmirror.com/-/sync?name=%40yanglaofish%2Fdsh-skill-manager" -H "content-type: application/json" -d "{\"version\":\"2.0.1\"}"
+curl.exe -sS -X PUT "https://registry.npmmirror.com/@yanglaofish%2Fdsh-skill-manager/sync" -H "content-type: application/json" -d '{}'
 curl.exe -sS "https://registry.npmmirror.com/%40yanglaofish%2Fdsh-skill-manager" | Select-String "latest"
 ```
 
@@ -157,7 +151,7 @@ curl.exe -sS "https://registry.npmmirror.com/%40yanglaofish%2Fdsh-skill-manager"
 规范做法是走 dsh CLI（它会同时维护 `dependencies` 与 `dsh.profile.bundles`）：
 
 ```powershell
-dsh plugin --profile web add '@yanglaofish/dsh-skill-manager@^2.0.1'
+dsh plugin --profile web add "@yanglaofish/dsh-skill-manager@$version"
 ```
 
 profile 的 pnpm 默认 registry 是**华为内网镜像**，对新版本有滞后（会报 "The latest release of … is <旧版本>"
@@ -167,7 +161,7 @@ profile 的 pnpm 默认 registry 是**华为内网镜像**，对新版本有滞�
 cd $env:USERPROFILE\.dsh\profiles\web
 $env:HTTP_PROXY = 'http://proxyhk.huawei.com:8080'
 $env:HTTPS_PROXY = $env:HTTP_PROXY
-pnpm add '@yanglaofish/dsh-skill-manager@^2.0.1' --registry=https://registry.npmmirror.com
+pnpm add "@yanglaofish/dsh-skill-manager@$version" --registry=https://registry.npmmirror.com
 ```
 
 核对（**必须做**，否则可能装到旧版本）：
@@ -229,11 +223,14 @@ error: profile "desktop" is managed exclusively by the Electron application
 | tag 打错（版本与 package.json 不一致） | 删掉远端 tag 重打：`git tag -d vX.Y.Z; git push origin --delete vX.Y.Z; git tag vX.Y.Z; git push origin vX.Y.Z`。注意 tag 触发时 workflow 取的是**该 commit 的版本**，所以改了 workflow 必须重打 tag |
 | 本地发布撞 staging | 在 npmjs 网页批准 2FA，然后重跑 job（幂等） |
 
+**已发布标签不可移动**：如果包已在 npm 可见，后续流水线修复应提交到发行分支并手动运行，
+利用幂等检查跳过已有版本；上表的重打标签处置仅限尚未发布的错误标签。
+
 ---
 
 ## 8. 世代重编号是怎么落地的（本次 `4.3.5 → 1.3.5 / 2.0.1` 的实际步骤）
 
-供以后做同类迁移时照抄。要点是**两个独立 commit + 两个 tag**，顺序不能反：
+本节记录历史迁移。旧的弃用范围会覆盖将来的 4.4.x 正式版，请勿沿用。迁移使用**两个独立 commit + 两个 tag**，顺序不能反：
 
 1. **commit A（0.1 世代收尾）**：`lib/` 一字不改（= 当时稳定的 `4.3.5` 代码），只改
    - `package.json` → `version: 1.3.5`（把 `4.3.5` 按"大版本归 1"重编号，minor/patch 保持不变）
@@ -242,7 +239,7 @@ error: profile "desktop" is managed exclusively by the Electron application
    然后 `git tag v1.3.5` → push → CI 发布 `1.3.5`。
    `1.3.5` 与 `4.3.5` 的 tarball 除版本号外完全一致，这是刻意的：它的作用是给老编号线一个
    代际正确的版本号，而不是引入行为变化。
-2. **用 npm-admin.yml deprecate `@yanglaofish/dsh-skill-manager@^4.0.0`**，消息指向 `1.x`（0.1 世代）
+2. **当时通过 npm-admin.yml 弃用了旧的 4.0.0 至 4.3.5 版本**，消息指向 `1.x`（0.1 世代）
    与 `2.x`（0.2 世代）。
 3. **commit B（0.2 迁移）**：`version: 2.0.1` + 全部 0.2 适配（见 `lib/index.js` 顶部与
    `test/manifest-compat.test.mjs` 注释里逐条记录的破坏性变更）。

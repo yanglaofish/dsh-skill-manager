@@ -32,6 +32,19 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+      - name: Select npm channel for DSH 0.4
+        shell: bash
+        run: |
+          VER="$(node -p "require('./package.json').version")"
+          [[ "$GITHUB_REF" == "refs/tags/v$VER" ]] || exit 1
+          case "$VER" in
+            4.*-alpha.*) CHANNEL=alpha ;;
+            4.*-rc.*|4.*-beta.*) CHANNEL=next ;;
+            *-*) exit 1 ;;
+            4.*) CHANNEL=latest ;;
+            *) exit 1 ;;
+          esac
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -67,11 +80,11 @@ jobs:
       # `::error::` annotation —— step 日志要登录 GitHub 才能下载，而 annotation 通过
       # 公开 API 就能读（/check-runs/{id}/annotations），这样"CI 红了但看不到原因"
       # 不会再发生第二次。
-      - name: Unit tests
+      - name: Full test suite
         shell: bash
         run: |
           STATUS=0
-          node test/unit.mjs > /tmp/unit.log 2>&1 || STATUS=$?
+          npm test > /tmp/unit.log 2>&1 || STATUS=$?
           if [ "$STATUS" != "0" ]; then
             node -e '
               const fs = require("node:fs");
@@ -82,16 +95,11 @@ jobs:
               const tail = (bad.length ? bad : lines).slice(-40).join("\n");
               console.log("::error title=unit tests failed on the runner::" + tail.replace(/%/g, "%25").replace(/\r/g, "").replace(/\n/g, "%0A"));
             '
-            echo "--- last 40 lines of node test/unit.mjs ---"
+            echo "--- last 40 lines of npm test ---"
             tail -40 /tmp/unit.log
             exit 1
           fi
-          tail -3 /tmp/unit.log
-          # 清单级世代护栏是 2.x 才有的：1.3.5 是 dsh 0.1 世代的收尾重编号版，
-          # 那时还不存在这个文件。条件执行让两个 tag 都能跑。
-          if [ -f test/manifest-compat.test.mjs ]; then
-            node --test test/manifest-compat.test.mjs
-          fi
+          tail -12 /tmp/unit.log
 
       # 幂等：版本已在 npmjs 上就跳过。这样"先本地发、后补 tag"不会把 run 打红，
       # 重跑同一个 tag 也是 no-op 而不是失败（LESSONS §42）。
@@ -107,23 +115,7 @@ jobs:
             exit 0
           fi
 
-          # npm 拒绝给"低于当前 latest"的版本**隐式**打 latest：
-          #   Cannot implicitly apply the "latest" tag because previously published
-          #   version 4.3.5 is higher than the new version 2.0.1.
-          # 而本插件的版本号是「代际对齐」的（2.x 服务 dsh 0.2.x，数字上低于旧的 4.x 线），
-          # 所以必须**显式**指定 tag：
-          #   * 当前世代（major >= 2）必须接管 latest —— 否则 `npm i <pkg>` 仍会装到旧的
-          #     4.x 代码（4.3.5 是坏的那一版）。显式 --tag latest 不做高低检查。
-          #   * 历史世代线（major = 1，服务 dsh 0.1.x）数字同样更低，但它不该抢 latest，
-          #     发到自己的 `legacy` tag 即可 —— `npm i <pkg>@1` 依然可用（按版本号，不依赖
-          #     tag 名）。tag 名**必须不是合法的 semver range**：npm 会直接拒绝
-          #     `--tag v1`（`Tag name must not be a valid SemVer range: v1`）。
-          MAJOR="${VER%%.*}"
-          if [ "$MAJOR" = "1" ]; then
-            PRIMARY_TAG="legacy"
-          else
-            PRIMARY_TAG="latest"
-          fi
+          PRIMARY_TAG="$CHANNEL"
           echo "publishing ${VER} with --tag ${PRIMARY_TAG}"
 
           STATUS=0
@@ -156,38 +148,61 @@ jobs:
       # 用户铁律（dsh-proxy-pro LESSONS §28）：publish 成功后不许干等，必须主动循环
       # 触发淘宝源同步，直到 npmmirror 上**这个版本可取到**。
       #
-      # 判据是"该版本出现在 versions 里"，不是 dist-tags.latest：代际对齐编号下，历史
-      # 世代线（1.x）永远不会成为 latest（latest 属于当前世代 2.x），拿 latest 比对
-      # 会让 1.x 的发布必然在 60 轮后判失败。
+      # 所有世代都要求目标版本存在；当前世代还要求 latest 指向目标版本。
+      # 历史 1.x 发布只验证 versions，不抢占属于当前世代的 latest。
       #
       # 两个已踩过的坑：
-      #  1) 端点：npmmirror 的同步 API 用 QUERY 参数收包名 ——
-      #     `PUT /-/sync?name=%40scope%2Fname` 返回 201；路径式
-      #     `PUT /-/sync/@scope%2Fname` 返回 404（LESSONS §34）。旧写法被 `|| true`
-      #     吞掉，看起来"同步过了"，其实一直靠懒同步兜底。
+      #  1) 包名必须放在 /:fullname/sync 路径中；旧 /-/sync?name=... 虽返回
+      #     201，实际同步的是名为 "-" 的包（2026-10-28 核对任务日志确认）。
       #  2) 只 PUT 一次不够：PUT 返回 201 只是入队确认，不等于同步完成。实测要
       #     11~33 轮（2~4 分钟）才拉到，所以这里每轮先重发再轮询（LESSONS §28）。
+      - name: Preserve versioned npm channels
+        shell: bash
+        run: |
+          PKG="$(node -p "require('./package.json').name")"
+          VER="$(node -p "require('./package.json').version")"
+          for attempt in {1..10}; do
+            if [[ "$(npm view "$PKG@$CHANNEL" version --fetch-retries=0)" == "$VER" ]]; then break; fi
+            if [[ "$attempt" == 10 ]]; then exit 1; fi
+            sleep 6
+          done
+          for major in 2 3 4; do
+            if [[ "$major" == 4 && "$CHANNEL" != latest ]]; then continue; fi
+            target=$(npm view "$PKG" versions --json | node -e '
+              const versions = JSON.parse(require("fs").readFileSync(0,"utf8"))
+              const eligible = versions.filter(v => /^\d+\.\d+\.\d+$/.test(v) && v.split(".")[0] === process.argv[1])
+              if (!eligible.length) process.exit(1)
+              console.log(eligible.sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).at(-1))
+            ' "$major")
+            if [[ "$major" == 4 && "$target" != "$VER" ]]; then exit 1; fi
+            if [[ "$(npm view "$PKG" "dist-tags.dsh$major")" != "$target" ]]; then
+              npm dist-tag add "$PKG@$target" "dsh$major"
+            fi
+            [[ "$(npm view "$PKG@dsh$major" version)" == "$target" ]] || exit 1
+          done
+
       - name: Taobao mirror — active sync + poll until this version resolves
         shell: bash
         run: |
           set -uo pipefail
-          REF="${GITHUB_REF_NAME:-}"
-          VER="${REF#v}"
-          ENC='%40yanglaofish%2Fdsh-skill-manager'
+          VER="$(node -p "require('./package.json').version")"
+          ENC='@yanglaofish%2Fdsh-skill-manager'
           echo "target=${VER}"
           STATE=''
           for i in $(seq 1 60); do
-            curl -sS -X PUT "https://registry.npmmirror.com/-/sync?name=${ENC}" \
-              -H 'content-type: application/json' -d "{\"version\":\"${VER}\"}" \
+            curl --connect-timeout 10 --max-time 20 -sS -X PUT "https://registry.npmmirror.com/${ENC}/sync" \
+              -H 'content-type: application/json' -d '{}' \
               -o /tmp/sync.json -w "trigger ${i}: http=%{http_code}\n" || true
             # 用环境变量传版本号（`node -e` 的 argv 下标易错，见 dsh-proxy-pro LESSONS §29）
-            STATE=$(curl -sS "https://registry.npmmirror.com/${ENC}" \
-              | TARGET_VERSION="${VER}" node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);const has=Object.prototype.hasOwnProperty.call(j.versions||{},process.env.TARGET_VERSION);console.log((has?'VERSION_OK ':'MISSING ')+(j['dist-tags']?.latest||''))}catch{console.log('UNREADABLE ')}})" 2>/dev/null || echo 'UNREADABLE ')
+            STATE=$(curl --connect-timeout 10 --max-time 15 -sS "https://registry.npmmirror.com/${ENC}?release-check=${GITHUB_RUN_ID:-local}-${i}" \
+              | TARGET_VERSION="${VER}" node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);const has=Object.prototype.hasOwnProperty.call(j.versions||{},process.env.TARGET_VERSION);console.log((has?'VERSION_OK ':'MISSING ')+(j['dist-tags']?.[process.env.CHANNEL]||''))}catch{console.log('UNREADABLE ')}})" 2>/dev/null || echo 'UNREADABLE ')
             echo "poll ${i}: tb state=${STATE} (want version ${VER})"
             case "${STATE}" in
               VERSION_OK*)
-                echo "SYNCED: ${VER} is resolvable on npmmirror"
-                exit 0
+                if [ "${STATE}" = "VERSION_OK ${VER}" ]; then
+                  echo "SYNCED: ${VER} is resolvable on npmmirror with the expected dist-tag"
+                  exit 0
+                fi
                 ;;
             esac
             sleep 8

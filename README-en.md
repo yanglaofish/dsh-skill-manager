@@ -2,9 +2,41 @@
 
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
 
-## Install
+## Choose your DSH version
 
-Check `dsh --version` or **About** on Desktop. For Web, run the matching command below. Keep the `@2` or `@3` suffix to avoid following npm’s `latest` tag across DSH generations.
+Check `dsh --version` or **About** on Desktop. The default branch `master` tracks `dsh4.x` for DSH 0.4. The `dsh3.x` and `dsh2.x` branches retain support for earlier generations.
+
+| DSH runtime | Published npm package | GitHub source |
+| --- | --- | --- |
+| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) from 0.3.0-rc.2 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
+| [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) from 0.2.0-rc.2 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+
+**For skill packages, install the GitHub version on DSH 0.4.** The source version is `4.4.0-rc.2`. The published npm version `4.4.0-rc.1` predates skill packages. On Desktop, enter the GitHub source from the table. On Web, run the command below. Restart the corresponding DSH instance.
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh4.x
+```
+
+Keep the npm version suffix. Omitting it follows `latest`, and `@4` alone can select the old 4.3.5 release built for DSH 0.1.
+
+## Skill packages and session controls
+
+The default layout uses two columns. Choose four columns or **按包** to browse packages. Click a card to view or edit a skill.
+
+On DSH `0.4.0-rc.2` and `0.4.1-alpha.1`, type `/` after saving a skill selection, switching a package or returning to workspace defaults in a session. The menu reads the updated catalog for that session in the current window. Other DSH versions retain their native cache behavior.
+
+Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [preview notes](docs/skill-packages.md).
+
+### Filter by activation
+
+The original import under **全部技能** keeps skills independent. Create or edit a package to add existing skills. The package filter accepts multiple groups and **未分包** for unassigned skills. Shared results appear once. The member editor supports the same filter and bulk selection. Package labels leave the original slash command, such as `/code-review`, unchanged.
+
+Open **筛选** beside the search field. The scrollable menu groups activation status and package membership. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
+
+## Install a published version
+
+For DSH 0.4.0-rc.1 and rc.2, use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
 
 **DSH 0.3.x from 0.3.0-rc.2 · plugin 3.x**
 
@@ -24,35 +56,36 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.2
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 ```
 
-Run `dsh web` after installation. On Desktop, enter the npm package in the plugin manager. For GitHub installs, use the matching source in place of the npm package.
-
-| DSH | Desktop npm package | GitHub source |
-| --- | --- | --- |
-| 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
-| 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+Run `dsh web` after installation.
 
 [Plugin 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
 
-This page is on the older `master` branch. Follow the [0.3 guide](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) or the [0.2 guide](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) for your version.
+DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.3.x packages were built for DSH 0.1 and are deprecated.
 
-DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.x packages were built for DSH 0.1 and are deprecated.
-
-When a session selection is saved, the next model step uses it. The `/` menu can show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume workspace defaults.
+The next model step uses your saved selection. On versions without the menu refresh described above, type the full `/skill-name` or refresh the page after saving drafts to work around stale entries.
 
 ## Overview
 
-A DeepSeek Harness (DSH) plugin that provides a complete **management plane for agent skills** — unified listing, viewing, editing, importing, and enable/disable, with fine-grained control over *where and when* each skill takes effect via a three-layer model: **library / workspace / session**. The library only *stores* skills; enablement follows the project — a skill becomes visible to a workspace (and its sessions) only after it is toggled on there.
+Version 3.0.2 keeps the selected two or four columns in narrower settings panels. The file browser supports Markdown code blocks and footnotes, collapsible skill metadata, source and preview modes, and keyboard shortcuts for saving. It checks for unsaved changes before closing or switching files.
+
+Version 3.0.1 keeps the skill list in place while a workspace or session selection refreshes ([#1](https://github.com/yanglaofish/dsh-skill-manager/issues/1)). It also retries temporary Windows lock creation failures without replaying a write.
+
+Version 3.0.0 supports DSH 0.3 starting at 0.3.0-rc.2. The panel uses the owner's authenticated DSH session. Library edits can be saved without selecting a workspace. Workspace search results open their own copies and cannot remove the library entry. Keep version 2.x for DSH 0.2.
+
+A DeepSeek Harness (DSH) plugin for listing, editing, importing, and managing skills across **library / workspace / session** layers. The library stores skills without enabling them; workspace selections provide session defaults, and each session may explicitly choose skills from the library.
+
+Version 2.1.0 adds a sidebar library view, Markdown draft preview, and a native skill provider that makes session selections affect the model catalog, the `skill` tool, and direct `/skill-name` invocation. DSH 0.2 caches its built-in `/` suggestions separately; after a selection changes, those suggestions may temporarily differ from the effective runtime catalog, especially before a session starts an Agent.
 
 DSH "skills" are Markdown files with YAML frontmatter — the reusable capability packages of agents. Once you accumulate many of them, they scatter across the global directory, per-project directories, and even presets, becoming hard to manage. dsh-skill-manager gathers all of that into a single management plane:
 
 - **Global skills** — list / view / edit / import / delete every skill (directory form: folder + SKILL.md). The library is a pure skill pool; it does not decide enablement.
-- **Workspace skills** — each project maintains its own skill set (living in the project directory); **the only enable switch**: checked = enabled there, unchecked = invisible there.
+- **Workspace skills** — each project maintains its own default skill set; sessions follow it unless explicitly pinned.
 - **Session skills** — temporarily toggle skills for the current session; defaults to *follow workspace*, can pin an explicit subset chosen freely from the whole library (not limited to the workspace set).
 - **Cross-layer search** — full-text matching over name / description / whenToUse / body, with hit-field annotations.
-- **Unified UI** — a settings page with two tabs plus a conversation-page skill panel; all three surfaces share the same row component (whole-row click toggles, enabled highlighted, disabled greyed with an outline, presets read-only, automatic pagination).
+- **Unified UI** — a wide sidebar library, compact settings view, and conversation skill panel share management behavior, including import, editing, search, and read-only presets.
 - **Cross-plugin integration** — a host-side `skillManager` service façade; other Cordis plugins can `inject: ['skillManager']` and call every capability.
 
-It does not change how DSH loads skills — it manages how skills are organized on disk, so the native DSH engine reads exactly the set you intend.
+It registers a native DSH skill provider for session selections and manages how skills are organized on disk.
 
 > **v2.0 milestone (first release of the dsh 0.2 generation; supersedes the 4.x numbering)**: the versioning convention is now "the plugin's major version is the dsh generation it serves" — `2.x` serves dsh `0.2.x`, `1.x` serves dsh `0.1.x` (`1.3.5` is the old `4.3.5` renumbered, same content), and the old `4.x` line is deprecated. The code adapts to three breaking changes in dsh 0.2: ① **the preset layer now reads through the scope API** — `agentPresets.resolvedRoots` and on-disk preset directories are both gone in 0.2, so presets are read with `agentPresets.acquireScope(id)` + `ctx.skills.list({ scope })`, subtracting the ambient catalog and anything every preset shares (the lease is released in a `finally`); ② **webServer is mounted late, so the route registers lazily** — 0.2 mounts `dsh-host-webserver` after plugin rows apply, and the old single `ctx.webServer` read during `apply` silently registered nothing; it now goes through `ctx.inject(['webServer'], cb)` and logs one info line on success; ③ **generation declaration added** — `@deepseek-ai/dsh-*` `peerDependencies` (`>=0.2.0-rc.2 <0.3.0`) plus a manifest-level guard, `test/manifest-compat.test.mjs` (17 assertions), that catches these **silent** failures. Two same-family defects were fixed too: teardown now goes through `ctx.effect` (0.2 has no `dispose` event, so the old disposer never ran and the first reload would throw a `duplicate route` inside `apply`), and the client's "current session" read now uses the official derivation (the 0.2 session snapshot has no `current` field). ⑤ A hard-coded defect in the session layer was fixed too — `/view` returned the *saved* cwd instead of the **effective workspace**, so a session that had never written plugin state received an empty cwd and every per-skill toggle plus "back to follow workspace" failed with `cwd must be an absolute workspace path` (which the user sees as "clicking does nothing"); the host now resolves the workspace from the session's **durable header** (`sessionPersistence.stat`, no write ownership, independent of in-memory state) — `ctx.sessions` is a **per-process** in-memory store and merely opening a session does not put it there, so the old read resolved that session to an empty workspace in either the test or the desktop instance; the client no longer posts an empty cwd, and names outside the skill library are now listed explicitly instead of being dropped silently. See [docs/VERSIONING.md](docs/VERSIONING.md) and [docs/RELEASE.md](docs/RELEASE.md).
 >
@@ -64,7 +97,7 @@ It does not change how DSH loads skills — it manages how skills are organized 
 
 **Recommended: manage from the UI** — after starting `dsh web`, open Settings → Skill Management:
 
-- **Global skills** tab: click a row to toggle enable/disable; "View/Edit" opens a detail modal (opens **straight into the file browser**, defaulting to the skill's SKILL.md document; click "✏ Edit" to edit, save/cancel in the top bar, 2MB save cap); the "Import skill" button accepts a skill zip (≤50MB, ≤100MB expanded) or an entire folder for batch import.
+- Click a skill card in the library or search results to open its root `SKILL.md`. You can also focus the skill name and press Enter or Space. Select **Edit** to change the source. Use **Save**, Ctrl+S or ⌘+S to write the file (up to 2 MB). On narrow screens the folder button opens the file list.
 - **Workspace skills** tab: pick a workspace from the dropdown at the top (auto-resolves the current session's workspace); the list below shows which skills are enabled there (disabled rows get a grey outline); preset skills are read-only and labelled with their owning preset.
 - **Search box**: type a keyword for cross-layer full-text search (name / description / whenToUse / body); results annotate hit fields and show context snippets.
 - **Conversation "Skills" tab**: view and temporarily adjust the current session's enabled skills.
