@@ -14,6 +14,10 @@ dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-pack
 
 也可以直接从目录或 ZIP 建包，按来源仓库筛选，再把不同仓库的成员组合起来。详见[试用说明和数据范围](docs/skill-packages.md)。来源筛选对应 [#4](https://github.com/yanglaofish/dsh-skill-manager/issues/4)。
 
+### 按启用状态筛选（分支预览）
+
+在搜索栏选择「全部」「仅看启用」或「仅看未启用」。技能库和工作区配置按所选工作区判断，会话面板按当前会话的实际选择判断。可以继续输入关键词缩小范围。筛选不会改动勾选状态，只读预设仅在「全部」中显示。
+
 ## 已发布版本的安装方式
 
 **DSH 0.4.0-rc.1 和 rc.2（插件预发布版）**

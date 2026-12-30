@@ -12,6 +12,10 @@ dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-pack
 
 Open **技能库 → 技能包** to group library skills or import a folder or ZIP. Optionally enter an `owner/repo` label. The source filter only changes the list. Packages can span repositories and share a single `code-review`. Turning off one package keeps skills selected manually or by another package. Changes to a package apply to workspaces and sessions using it. Removing a package keeps the library files. See the [preview notes](docs/skill-packages.md).
 
+### Filter by activation (branch preview)
+
+Choose all, enabled or disabled beside the search field. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
+
 ## Install a published version
 
 For DSH 0.4.0-rc.1 and rc.2, once published use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
