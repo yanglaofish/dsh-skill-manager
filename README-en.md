@@ -4,6 +4,8 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 ## Install
 
+For DSH 0.4.0-rc.1 and rc.2, once published use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
+
 Check `dsh --version` or **About** on Desktop. For Web, run the matching command below. Keep the `@2` or `@3` suffix to avoid following npm’s `latest` tag across DSH generations.
 
 **DSH 0.3.x from 0.3.0-rc.2 · plugin 3.x**
@@ -27,7 +29,7 @@ Run `dsh web` after installation. On Desktop, enter the npm package in the plugi
 
 [Plugin 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
 
-DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.x packages were built for DSH 0.1 and are deprecated.
+DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.3.x packages were built for DSH 0.1 and are deprecated.
 
 When a session selection is saved, the next model step uses it. The `/` menu can show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume workspace defaults.
 

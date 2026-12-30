@@ -1,5 +1,5 @@
 /**
- * 运行时世代兼容性护栏（dsh 0.3 / 插件 3.x）。
+ * 运行时世代兼容性护栏（dsh 0.4 / 插件 4.x）。
  *
  * 为什么必须有这个文件：它拦的每一类问题在单测里都是**静默**的。
  *
@@ -47,7 +47,7 @@ const clientCode = codeLines(clientSource)
 
 /** 本插件声明支持的运行时世代。版本约定（用户定案）：插件大版本 = dsh 代际，
  *  1.x 服务 dsh 0.1.x，2.x 服务 dsh 0.2.x，peer 范围只声明真正验证过的世代。 */
-const SUPPORTED_RUNTIMES = ['0.3.0-rc.2', '0.3.0-rc.4', '0.3.0-rc.5', '0.3.0']
+const SUPPORTED_RUNTIMES = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.0']
 
 // ---------------------------------------------------------------- semver 子集
 
@@ -174,7 +174,7 @@ async function callHandler(state, method, url, payload) {
     writeHead: (status) => { out.status = status },
     end: (body) => { out.body = String(body ?? '') },
   }
-  await state.routes[0].handler(req, res)
+  await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
   return out
 }
 
@@ -202,7 +202,7 @@ test('每一条 @deepseek-ai/dsh* peer 范围都覆盖声明支持的运行世�
     .filter(([name]) => name === '@deepseek-ai/dsh' || name.startsWith('@deepseek-ai/dsh-'))
   assert.ok(dshPeers.length > 0, '清单必须声明它依赖的 dsh peer 范围（否则世代守卫形同虚设）')
   for (const [name, range] of dshPeers) {
-    for (const other of ['0.2.1-rc.3', '0.3.0-rc.1', '0.4.0-alpha.1', '0.4.0']) {
+    for (const other of ['0.2.1-rc.3', '0.3.0-rc.1', '0.3.0', '0.4.0-alpha.1', '0.5.0-rc.1']) {
       assert.equal(satisfies(other, range), false, `${name} 必须排除 ${other}`)
     }
     for (const runtime of SUPPORTED_RUNTIMES) {
@@ -473,7 +473,7 @@ test('会话视角解析：有活体 Agent 时用它的 preset scope 服务，�
       headers: { host: '127.0.0.1:3080' },
     }
     const res = { writeHead: (status) => { out.status = status }, end: (body) => { out.body = String(body) } }
-    await state.routes[0].handler(req, res)
+    await state.routes[0].handler(req, res, { principal: { kind: 'owner' }, signal: new AbortController().signal })
     return out
   }
 

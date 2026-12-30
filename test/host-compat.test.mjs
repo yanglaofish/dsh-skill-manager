@@ -126,12 +126,13 @@ test('面板委托宿主校验可信域名、凭据与跨域请求，并读取�
   const h = host();
   assert.equal((await h.request({ host: 'dsh.example.com:3003' })).status, 403);
   let calls = 0;
-  h.services.connection = { requestRejection(req) {
+  h.services.connection = { admit(req) {
     calls++;
     assert.equal(req.headers.host, 'dsh.example.com:3003');
-    if (req.headers['sec-fetch-site'] === 'cross-site') return 403;
-    if (req.headers.origin && req.headers.origin !== 'https://dsh.example.com:3003') return 403;
-    if (req.headers.cookie !== 'authenticated') return 401;
+    if (req.headers['sec-fetch-site'] === 'cross-site') return { rejection: 403 };
+    if (req.headers.origin && req.headers.origin !== 'https://dsh.example.com:3003') return { rejection: 403 };
+    if (req.headers.cookie !== 'authenticated') return { rejection: 401 }
+    return { peer: { principal: { kind: 'owner' }, signal: new AbortController().signal } };
   } };
   const headers = { host: 'dsh.example.com:3003', origin: 'https://dsh.example.com:3003', cookie: 'authenticated' };
   // 未知端点返回 404，证明请求通过了访问围栏；此处不写用户数据。
@@ -143,15 +144,15 @@ test('面板委托宿主校验可信域名、凭据与跨域请求，并读取�
   for (const cleanup of h.effects.reverse()) await cleanup?.();
 });
 
-test('没有 connection 时仍仅允许 loopback 同源请求', async (t) => {
+test('缺少宿主认证时拒绝所有请求', async (t) => {
   await fixture(t);
   const h = host();
-  assert.equal((await h.request({ host: '127.0.0.1:3080' })).status, 404);
+  assert.equal((await h.request({ host: '127.0.0.1:3080' })).status, 403);
   assert.equal((await h.request({ host: '192.168.1.2:3080' })).status, 403);
   assert.equal((await h.request({ host: 'localhost:3080', origin: 'http://localhost:3081' })).status, 403);
   h.services.connection = {};
   assert.equal((await h.request({ host: 'localhost:3080' })).status, 403, '已有服务缺少准入接口时不能降级放行');
-  h.services.connection = { requestRejection() { throw Error('宿主校验失败'); } };
+  h.services.connection = { admit() { throw Error('宿主校验失败'); } };
   assert.equal((await h.request({ host: 'localhost:3080' })).status, 403);
   for (const cleanup of h.effects.reverse()) await cleanup?.();
 });
@@ -266,3 +267,24 @@ test('provider 构造失败并重试时，不残留全局刷新监听器', async
   h.notify();
   assert.equal(agent.ctx.state.invalidations ?? 0, 0, '卸载后也不能残留失效回调');
 });
+
+test('DSH 0.4 两参数路由只接受通过 admit 的有效所有者', async (t) => {
+  await fixture(t)
+  const h = host()
+  const request = () => h.request({ host: 'localhost:3080' })
+  delete h.services.connection
+  assert.equal((await request()).status, 403)
+  h.services.connection = { requestRejection: () => undefined, isTrustedRequest: () => true }
+  assert.equal((await request()).status, 403)
+  let result = { rejection: 401 }
+  h.services.connection.admit = () => result
+  assert.equal((await request()).status, 401)
+  const controller = new AbortController()
+  result = { peer: { principal: { kind: 'guest' }, signal: controller.signal } }
+  assert.equal((await request()).status, 403)
+  result.peer.principal.kind = 'owner'
+  assert.equal((await request()).status, 404)
+  controller.abort()
+  assert.equal((await request()).status, 403)
+  for (const cleanup of h.effects.reverse()) await cleanup?.();
+})

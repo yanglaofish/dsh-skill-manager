@@ -1,7 +1,7 @@
 {
   "name": "@yanglaofish/dsh-skill-manager",
-  "version": "3.0.2",
-  "description": "Skill lifecycle manager for DSH 0.3.x: library, workspace and session selections with a read-only preset catalog",
+  "version": "4.4.0-rc.1",
+  "description": "Skill lifecycle manager for DSH 0.4.x: library, workspace and session selections with a read-only preset catalog",
   "type": "module",
   "main": "lib/index.js",
   "repository": {
@@ -28,14 +28,14 @@
     "test": "node test/unit.mjs && node --test test/*.test.mjs"
   },
   "peerDependencies": {
-    "@deepseek-ai/dsh-scope": ">=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-skill-filesystem": ">=0.3.0-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-scope": ">=0.4.0-rc.1 <0.5.0-0",
+    "@deepseek-ai/dsh-skill-filesystem": ">=0.4.0-rc.1 <0.5.0-0",
     "@deepseek-ai/cordis": "^4.0.0",
-    "@deepseek-ai/dsh-agent-preset-registry": ">=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-host-webserver": ">=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-session": ">=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-skill": ">=0.3.0-rc.2 <0.4.0-0",
-    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.2 <0.4.0-0"
+    "@deepseek-ai/dsh-agent-preset-registry": ">=0.4.0-rc.1 <0.5.0-0",
+    "@deepseek-ai/dsh-host-webserver": ">=0.4.0-rc.1 <0.5.0-0",
+    "@deepseek-ai/dsh-session": ">=0.4.0-rc.1 <0.5.0-0",
+    "@deepseek-ai/dsh-skill": ">=0.4.0-rc.1 <0.5.0-0",
+    "@deepseek-ai/dsh-tools": ">=0.4.0-rc.1 <0.5.0-0"
   },
   "exports": {
     ".": "./lib/index.js",
