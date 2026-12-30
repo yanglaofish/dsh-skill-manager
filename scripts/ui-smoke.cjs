@@ -54,7 +54,13 @@ const server = http.createServer(async (req, res) => {
     return send({ ok: true });
   }
   if (endpoint === '/list') return send({ ok: true, skills, stats: { total: skills.length, preset: 1, workspaceCount: 1 } });
-  if (endpoint === '/view') return send({ ok: true, version: '2.0.1', skills: skills.map((s) => ({ ...s, layer: enabled.has(s.name) ? 'workspace' : s.layer })), workspaces: [{ cwd: 'E:/Projects/skills-demo', exists: true, enabledCount: enabled.size }], session: { cwd: 'E:/Projects/skills-demo', explicit: false } });
+  if (endpoint === '/view') return send({
+    ok: true, version: '2.0.1', skills: skills.map((s) => ({ ...s, layer: enabled.has(s.name) ? 'workspace' : s.layer })),
+    workspaces: [
+      { cwd: 'E:/Projects/skills-demo', exists: true, enabledCount: enabled.size, enabled: [...enabled] },
+      { cwd: 'E:/Projects/other', exists: true, enabledCount: 1, enabled: ['diagnosing-bugs'] },
+    ], session: { cwd: 'E:/Projects/skills-demo', explicit: false },
+  });
   if (endpoint === '/unmanaged') return send({ ok: true, items: [] });
   if (endpoint === '/search' && url.searchParams.get('q') === 'project-only') {
     return send({ ok: true, results: [{ name: 'project-only', description: '独立副本',
@@ -193,6 +199,25 @@ const server = http.createServer(async (req, res) => {
     assert.equal(await originalRow.evaluate((row) => row.isConnected), true, '勾选刷新时应保留原列表行');
     assert.equal(await originalRow.getAttribute('aria-pressed'), 'true');
     await originalRow.dispose();
+    const compactPanel = page.locator('#compact');
+    await compactPanel.getByRole('button', { name: '全部技能', exact: true }).click();
+    await compactPanel.getByRole('searchbox').fill('');
+    const status = compactPanel.getByLabel('启用状态', { exact: true });
+    await status.selectOption({ label: '仅看启用' });
+    await compactPanel.getByText('documents', { exact: true }).waitFor();
+    assert.equal(await compactPanel.locator('.dskm_litem').count(), 1);
+    const workspace = compactPanel.getByRole('combobox', { name: '工作区', exact: true });
+    await workspace.selectOption('E:/Projects/other');
+    await compactPanel.getByText('diagnosing-bugs', { exact: true }).waitFor();
+    await compactPanel.getByRole('searchbox').fill('documents');
+    await compactPanel.getByText('没有符合筛选条件的技能。', { exact: true }).waitFor();
+    await workspace.selectOption('E:/Projects/skills-demo');
+    await compactPanel.getByText('documents', { exact: true }).waitFor();
+    await compactPanel.getByRole('searchbox').fill('');
+    await status.selectOption({ label: '仅看未启用' });
+    assert.equal(await compactPanel.getByText('documents', { exact: true }).count(), 0);
+    await status.selectOption({ label: '全部' });
+    await compactPanel.getByRole('button', { name: '工作区配置', exact: true }).click();
     // 另一面板发起的保存延迟完成，模拟编辑期间收到后台变更通知。
     holdToggle = true;
     await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).click();

@@ -57,11 +57,49 @@ function harness(fetch) {
     }
     return output;
   }
-  return { render, settle, rows, text: () => JSON.stringify(tree) };
+  function control(label, node = tree) {
+    if (Array.isArray(node)) return node.map(child => control(label, child)).find(Boolean);
+    if (!node?.props) return;
+    if (node.props['aria-label'] === label) return node.props;
+    return control(label, node.props.children);
+  }
+  return { render, settle, rows, control, text: () => JSON.stringify(tree) };
 }
 const payload = (id) => ({ ok: true, session: { id, cwd: `C:/project-${id}`, explicit: false }, workspaces: [],
   skills: [{ name: `skill-${id}`, description: id, origin: 'user', layer: 'global', sessionEnabled: false }] });
 const response = (data) => ({ ok: true, status: 200, json: async () => data });
+
+for (const embed of [false, true]) {
+  test((embed ? '会话' : '工作区') + '按实际启用范围筛选，组合搜索不提交选择，预设只在全部中显示', async () => {
+    let writes = 0;
+    const h = harness(async (_, options) => {
+      if (options?.method === 'POST') writes++;
+      return response({ ...payload('a'), skills: [
+        { name: 'session-only', origin: 'user', layer: 'global', sessionEnabled: true },
+        { name: 'workspace-only', origin: 'user', layer: 'workspace', sessionEnabled: false },
+        { name: 'preset', origin: 'preset', layer: 'preset', sessionEnabled: false },
+      ] });
+    });
+    h.render({ initialSessionId: 'a', cwd: 'C:/project-a', embed });
+    await h.settle();
+    const change = async (label, value) => {
+      const input = h.control(label);
+      assert.ok(input, label);
+      input.onChange({ target: { value } });
+      await h.settle();
+    };
+    assert.equal(h.rows().length, 3);
+    await change('启用状态', 'enabled');
+    assert.deepEqual(h.rows().map(r => r.name), [embed ? 'session-only' : 'workspace-only']);
+    await change('启用状态', 'disabled');
+    assert.deepEqual(h.rows().map(r => r.name), [embed ? 'workspace-only' : 'session-only']);
+    await change('搜索技能', embed ? 'session' : 'workspace');
+    assert.equal(h.rows().length, 0);
+    await change('启用状态', 'all');
+    assert.equal(h.rows().length, 1);
+    assert.equal(writes, 0);
+  });
+}
 
 test('切换会话后旧响应不能覆盖新视图，勾选只写新会话且不携带旧 cwd', async () => {
   const requests = [];
