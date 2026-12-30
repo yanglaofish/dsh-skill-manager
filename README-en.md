@@ -4,7 +4,9 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 ## Skill packages preview
 
-This branch targets DSH 0.4. Preview `4.4.0-poc.6` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
+This branch targets DSH 0.4. Preview `4.4.0-poc.7` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
+
+On DSH `0.4.0-rc.2` and `0.4.1-alpha.1`, type `/` after saving a skill selection, switching a package or returning to workspace defaults in a session. The menu reads the updated catalog for that session in the current window. Other DSH versions retain their native cache behavior.
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages

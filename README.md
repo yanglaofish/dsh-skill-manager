@@ -4,7 +4,9 @@
 
 ## 技能包预览
 
-本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.6` 默认双栏，可切换四栏或「按包」。建议使用独立的 DSH 配置目录试用。
+本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.7` 默认双栏，可切换四栏或「按包」。建议使用独立的 DSH 配置目录试用。
+
+在 DSH `0.4.0-rc.2` 和 `0.4.1-alpha.1` 上，进入会话的「技能」页，勾选单个技能、切换整包或点「回到跟随」。保存成功后，回到对话输入 `/` 就会看到新的技能列表。这个[兼容方案](docs/ui-layout.md#会话内的斜杠候选)只刷新当前窗口里做过修改的会话。
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages

@@ -33,6 +33,16 @@
 列表和搜索请求使用序号丢弃过期响应，刷新不清空搜索词、布局选择或正在编辑的详情。
 通知不跨浏览器窗口或 profile 进程；重新打开页面会读取最新数据。
 
+### 会话内的斜杠候选
+
+DSH 的 [ui-skill 候选缓存](https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/client/ui-skill/src/client/index.ts#L87-L134)按会话保存目录。宿主的 `skills/change` 没有转发到客户端，参见[上游讨论 #9401](https://github.com/deepseek-ai/deepseek-harness/discussions/9401)。
+
+从 `4.4.0-poc.7` 起，插件在当前窗口成功保存 `/session/set` 或 `/session/package` 后，按写入请求的会话 ID 清除该会话的候选缓存。下次输入 `/` 时，DSH 从宿主重新取一次目录。搜索、排序、调用权限和键盘选取均沿用 DSH。工作区设置、外部文件改动和其他窗口仍由 DSH 自行同步。
+
+此兼容方案依赖 DSH 内部实现，只在 `0.4.0-rc.2` 和 `0.4.1-alpha.1` 启用。插件临时订阅后立即取消订阅，通过 Cordis 的上下文过滤定位 [ui-skill 注册的单会话清理函数](https://github.com/deepseek-ai/deepseek-harness/blob/c66d0951286d8351e85186dc50d660ae2703ba4c/packages/client/ui-skill/src/client/index.ts#L222-L230)。仅在模块身份和回调数量都匹配时调用它。不会切换预设、广播插件变更或重连。新版本、服务缺失或回调不唯一时保留原生行为，保存仍然有效。此时可手动输入完整的 `/技能名`，或保存草稿后刷新页面。
+
+升级 DSH 前，用同一个工作区的两个会话 A 和 B 预先打开 `/` 菜单。在 A 中依次启用、停用一个技能，再启用、停用、重新启用所在包，最后点「回到跟随」。每次保存后输入 `/` 核对结果。重复搜索和切回 B 都应复用各自的缓存。延迟一次目录响应，在返回前关闭相应技能，旧响应也不应恢复候选。若上游已提供原生同步，应移除此兼容代码。
+
 ## 验证
 
 - `scripts/package-ui.test.cjs` 验证双栏和四栏在明暗主题下的配色、共享数量、按包操作、GitHub 导入和按需更新，以及自建包的按钮可见性。
