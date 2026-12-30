@@ -2,19 +2,33 @@
 
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
 
-## Skill packages preview
+## Choose your DSH version
 
-This branch targets DSH 0.4. Preview `4.4.0-poc.7` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
+Check `dsh --version` or **About** on Desktop. The default branch `master` tracks `dsh4.x` for DSH 0.4. The `dsh3.x` and `dsh2.x` branches retain support for earlier generations.
+
+| DSH runtime | Published npm package | GitHub source |
+| --- | --- | --- |
+| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) from 0.3.0-rc.2 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
+| [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) from 0.2.0-rc.2 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+
+**For skill packages, install the GitHub version on DSH 0.4.** The source version is `4.4.0-rc.2`. The published npm version `4.4.0-rc.1` predates skill packages. On Desktop, enter the GitHub source from the table. On Web, run the command below. Restart the corresponding DSH instance.
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh4.x
+```
+
+Keep the npm version suffix. Omitting it follows `latest`, and `@4` alone can select the old 4.3.5 release built for DSH 0.1.
+
+## Skill packages and session controls
+
+The default layout uses two columns. Choose four columns or **按包** to browse packages. Click a card to view or edit a skill.
 
 On DSH `0.4.0-rc.2` and `0.4.1-alpha.1`, type `/` after saving a skill selection, switching a package or returning to workspace defaults in a session. The menu reads the updated catalog for that session in the current window. Other DSH versions retain their native cache behavior.
 
-```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
-```
-
 Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [preview notes](docs/skill-packages.md).
 
-### Filter by activation (branch preview)
+### Filter by activation
 
 The original import under **全部技能** keeps skills independent. Create or edit a package to add existing skills. The package filter accepts multiple groups and **未分包** for unassigned skills. Shared results appear once. The member editor supports the same filter and bulk selection. Package labels leave the original slash command, such as `/code-review`, unchanged.
 
@@ -22,14 +36,18 @@ Open **筛选** beside the search field. The scrollable menu groups activation s
 
 ## Install a published version
 
-For DSH 0.4.0-rc.1 and rc.2, once published use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
-
-Check `dsh --version` or **About** on Desktop. For Web, run the matching command below. Keep the `@2` or `@3` suffix to avoid following npm’s `latest` tag across DSH generations.
+For DSH 0.4.0-rc.1 and rc.2, use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
 
 **DSH 0.3.x from 0.3.0-rc.2 · plugin 3.x**
 
 ```sh
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
+```
+
+The `@3` range can select an earlier 3.x release when [pnpm delays newly published versions](https://pnpm.io/settings/dependency-resolution#minimumreleaseage). To install 3.0.2 specifically, run the command below or enter `@yanglaofish/dsh-skill-manager@3.0.2` on Desktop.
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3.0.2
 ```
 
 **DSH 0.2.x from 0.2.0-rc.2 · plugin 2.x**
@@ -38,18 +56,13 @@ dsh plugin --profile web add @yanglaofish/dsh-skill-manager@3
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@2
 ```
 
-Run `dsh web` after installation. On Desktop, enter the npm package in the plugin manager. For GitHub installs, use the matching source in place of the npm package.
-
-| DSH | Desktop npm package | GitHub source |
-| --- | --- | --- |
-| 0.3.x | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
-| 0.2.x | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
+Run `dsh web` after installation.
 
 [Plugin 3.0.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v3.0.2) supports DSH `>=0.3.0-rc.2 <0.4.0-0`. Verified on Windows with DSH Web 0.3.0-rc.2, rc.4 and rc.5, and the Desktop runtime [0.3.0-rc.5](https://github.com/deepseek-ai/deepseek-harness/releases/tag/dsh-v0.3.0-rc.5). On DSH 0.2.2-rc.5, `@2` installed 2.1.1.
 
 DSH 0.1 users can install `@yanglaofish/dsh-skill-manager@1`. The old 4.3.x packages were built for DSH 0.1 and are deprecated.
 
-When a session selection is saved, the next model step uses it. The `/` menu can show cached entries. Type the full `/skill-name` or refresh the page after saving drafts. Choose **Follow workspace** to resume workspace defaults.
+The next model step uses your saved selection. On versions without the menu refresh described above, type the full `/skill-name` or refresh the page after saving drafts to work around stale entries.
 
 ## Overview
 
