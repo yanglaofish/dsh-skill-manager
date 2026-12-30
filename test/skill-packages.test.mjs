@@ -124,6 +124,28 @@ test('没有软链接权限时，包副本跟随库内编辑和重新导入，�
   assert.deepEqual(await active(cwd), ['notes']);
 });
 
+test('编辑其他项目的独立目录链接不会污染托管副本，库链接仍能同步', async t => {
+  const { cwd, home } = await fixture(t);
+  const link = fs.symlink;
+  mockFs(t, 'symlink', async () => { throw new Error('no symlinks'); });
+  const id = await save('开发', ['lint']);
+  await toggle(cwd, id, true);
+  const copy = join(cwd, '.dsh/skills/lint/SKILL.md');
+  const independent = join(home, 'external');
+  await mkdir(independent);
+  await writeFile(join(independent, 'SKILL.md'), doc('lint', '项目内容'));
+  for (const [target, text] of [[independent, '独立编辑'], [join(manager.skillsRoot(), 'lint'), '库链接编辑']]) {
+    const project = join(home, text);
+    await mkdir(join(project, '.dsh/skills'), { recursive: true });
+    await manager.registerWorkspace(project);
+    await link(target, join(project, '.dsh/skills/lint'), process.platform === 'win32' ? 'junction' : 'dir');
+    const result = await manager.writeSkillFile('lint', 'SKILL.md', doc('lint', text), project);
+    assert.equal(result.ok, true, result.error);
+    assert.equal(await readFile(join(target, 'SKILL.md'), 'utf8'), doc('lint', text));
+    assert.equal(await readFile(copy, 'utf8'), doc('lint', target === independent ? 'Example' : text));
+  }
+});
+
 test('升级旧包索引时核实复制回退，编辑和关包继续生效', async t => {
   const { home, cwd } = await fixture(t);
   mockFs(t, 'symlink', async () => { throw new Error('no symlinks'); });

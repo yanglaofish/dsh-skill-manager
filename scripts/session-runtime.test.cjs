@@ -101,6 +101,23 @@ registerHooks({ resolve(specifier, context, next) {
     assert.deepEqual((await catalog(b)).filter(n => n.includes('picked')), ['picked']);
     await toggle(front, false);
     assert.match((await skillTool.execute({ name: 'picked' }, exec(b))).content, /会话专用正文/);
+    // Membership can change after the package switch. A project skill with
+    // the new member's name must not be invoked in place of the library one.
+    const late = path.join(cwd, '.dsh', 'skills', 'late');
+    await fs.mkdir(late, { recursive: true });
+    const lateDoc = '---\nname: late\ndescription: later\n---\n';
+    await fs.writeFile(path.join(late, 'SKILL.md'), lateDoc + '项目版本');
+    await manager.importSkillDocs([{ content: lateDoc + '库版本' }]);
+    const updated = await manager.savePackage({ id: back.package.id, name: '后端', members: ['picked', 'late'] });
+    assert.ok(updated.ok, updated.error);
+    skillRegistry.invalidateCache();
+    assert.match((await skillTool.execute({ name: 'late' }, exec(b))).content, /库版本/);
+    await manager.setSessionSkills('a', cwd, ['picked', 'late'], true);
+    assert.match((await skillTool.execute({ name: 'late' }, exec(a))).content, /项目版本/);
+    await fs.rename(path.join(manager.skillsRoot(), 'late'), path.join(root, 'moved-out'));
+    skillRegistry.invalidateCache();
+    assert.ok(!(await catalog(b)).includes('late'));
+    await assert.rejects(() => skillTool.execute({ name: 'late' }, exec(b)), /unknown|not available/);
     await toggle(back, false);
     await assert.rejects(() => skillTool.execute({ name: 'picked' }, exec(b)), /unknown|not available/);
     assert.ok((await catalog(a)).includes('picked'));
