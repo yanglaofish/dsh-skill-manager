@@ -79,6 +79,55 @@ test('短暂超时后重试，确认预览时不重复请求目录，也不能�
   assert.ok(!await m.findSkill('alpha'));
 });
 
+test('另一个窗口已更新同一成员时，旧预览不得把它退回较早的版本', async t => {
+  const s = await fixture(t);
+  const { id } = await install(['alpha']);
+  const path = 'skills/one/SKILL.md';
+  s.files[path] = doc('alpha', 'v2');
+  s.revision = 'b'.repeat(40);
+  const old = await preview({ id });
+  s.files[path] = doc('alpha', 'v3');
+  s.revision = 'c'.repeat(40);
+  const latest = await install(['alpha'], { id });
+  // The old preview still points at an immutable, downloadable GitHub commit.
+  s.files[path] = doc('alpha', 'v2');
+  s.revision = old.revision;
+  const result = await m.applyGithub({ id, previewId: old.previewId, revision: old.revision, selected: ['alpha'] });
+  assert.equal(result.ok, false);
+  assert.match(result.error, /重新检查/);
+  assert.equal(await read('alpha'), doc('alpha', 'v3'));
+  assert.deepEqual((await m.sessionSkillView('', s.cwd)).packages[0].github, latest.github);
+});
+
+test('更新前删除的技能不会被旧预览恢复，未变的另一个成员仍可单独更新', async t => {
+  const s = await fixture(t);
+  const { id } = await install(['alpha', 'beta']);
+  s.files['skills/one/SKILL.md'] = doc('alpha', 'v2');
+  s.files['skills/two/SKILL.md'] = doc('beta', 'v2');
+  s.revision = 'b'.repeat(40);
+  const { previewId, revision } = await preview({ id });
+  assert.equal((await m.deleteSkill('alpha')).ok, true);
+  const apply = selected => m.applyGithub({ id, previewId, revision, selected });
+  assert.equal((await apply(['alpha', 'beta'])).ok, false);
+  assert.equal(await m.findSkill('alpha'), undefined);
+  assert.equal(await read('beta'), doc('beta'));
+  assert.equal((await apply(['beta'])).ok, true);
+  assert.equal(await read('beta'), doc('beta', 'v2'));
+});
+
+test('GitHub 检查以技能声明的 name 识别同名冲突，目录改名前后不能重复入库', async t => {
+  const s = await fixture(t);
+  const p = await preview();
+  await m.importSkillDocs([{ content: doc('original', 'local') }]);
+  assert.equal((await m.editSkill('original', { frontmatter: { name: 'alpha' } })).ok, true);
+  assert.equal((await preview()).items.find(i => i.name === 'alpha').status, 'conflict');
+  const result = await m.applyGithub({ url, name: '远端', revision: p.revision, previewId: p.previewId, selected: ['alpha'] });
+  assert.equal(result.ok, false);
+  assert.deepEqual((await m.scanDir(m.skillsRoot())).map(x => x.name), ['alpha']);
+  assert.match(await read('original'), /local/);
+  assert.deepEqual((await m.sessionSkillView('', s.cwd)).packages, []);
+});
+
 test('仅允许 GitHub 公开仓库和仓库目录链接，不能让本地标签变成下载地址', async t => {
   const s = await fixture(t);
   const local = await m.savePackage({ name: '本地', members: [] });
@@ -158,6 +207,35 @@ test('根目录技能、批量下载及嵌套文件，跳过不安全的链接',
   await install(['root-tool']);
   assert.equal((await readdir(join(m.skillsRoot(),'root-tool/data'))).length,16);
   assert.ok(s.requests.some(u=>u.startsWith('https://codeload.github.com/')));
+});
+
+test('含本地子链接的技能单独标记冲突，其他成员仍能检查、更新和免下载复用', async t => {
+  const s = await fixture(t);
+  const { id } = await install(['alpha', 'beta']);
+  const { symlink } = await import('node:fs/promises');
+  await symlink(s.cwd, join(m.skillsRoot(), 'alpha/extra'), process.platform === 'win32' ? 'junction' : 'dir');
+  s.files['skills/two/SKILL.md'] = doc('beta', 'v2');
+  const p = await preview({ id });
+  assert.deepEqual(p.items.map(i => i.status), ['local', 'update']);
+  assert.ok((await m.applyGithub({ id, previewId: p.previewId, revision: p.revision, selected: ['beta'] })).ok);
+  assert.equal(await read('beta'), doc('beta', 'v2'));
+  const other = await preview();
+  assert.equal(other.items.find(i => i.name === 'beta').status, 'reuse');
+  const before = s.requests.length;
+  const result = await m.applyGithub({ url, name: '复用', previewId: other.previewId, revision: other.revision, selected: ['beta'] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(s.requests.length, before);
+});
+
+test('GitHub 更新不覆盖从未启用该包的登记项目中的同内容独立目录', async t => {
+  const s = await fixture(t);
+  const { id } = await install(['alpha']);
+  const target = join(s.cwd, '.dsh/skills/alpha');
+  await cp(join(m.skillsRoot(), 'alpha'), target, { recursive: true });
+  s.files['skills/one/SKILL.md'] = doc('alpha', 'v2');
+  await install(['alpha'], { id });
+  assert.equal(await readFile(join(target, 'SKILL.md'), 'utf8'), doc('alpha'));
+  assert.equal(await read('alpha'), doc('alpha', 'v2'));
 });
 
 test('已启用包的工作区副本同步，发生冲突时整批回滚并保留独立版本', async t => {
