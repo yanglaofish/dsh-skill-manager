@@ -89,13 +89,13 @@ for (const embed of [false, true]) {
       await h.settle();
     };
     assert.equal(h.rows().length, 3);
-    await change('启用状态', 'enabled');
+    await change('仅看启用', true);
     assert.deepEqual(h.rows().map(r => r.name), [embed ? 'session-only' : 'workspace-only']);
-    await change('启用状态', 'disabled');
+    await change('仅看未启用', true);
     assert.deepEqual(h.rows().map(r => r.name), [embed ? 'workspace-only' : 'session-only']);
     await change('搜索技能', embed ? 'session' : 'workspace');
     assert.equal(h.rows().length, 0);
-    await change('启用状态', 'all');
+    await change('全部', true);
     assert.equal(h.rows().length, 1);
     assert.equal(writes, 0);
   });
