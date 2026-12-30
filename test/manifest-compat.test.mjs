@@ -493,6 +493,40 @@ test('会话视角解析：有活体 Agent 时用它的 preset scope 服务，�
 
 // ---------------------------------------------------------------- 会话层回归（实测报告）
 
+test('技能包 API 支持全库索引和独立会话，忽略会话外的 cwd，不能写入未登记工作区', async () => {
+  const cwd = path.join(HOME, 'package-project')
+  mkdirSync(cwd, { recursive: true })
+  seedLibrarySkill('package-member')
+  const session = { id: 'pkg-session', header: { cwd } }
+  const { ctx, state } = makeCtx()
+  const ws = fakeWebServer(state)
+  ctx.get = name => name === 'webServer' ? ws : undefined
+  ctx.sessions = { list: () => [session], get: id => id === session.id ? session : undefined }
+  apply(ctx)
+  const request = async (endpoint, body) => {
+    const res = await callHandler(state, body ? 'POST' : 'GET', '/skill-manager/api/' + endpoint, body)
+    return JSON.parse(res.body)
+  }
+  try {
+    const saved = await request('packages/save', { name: '开发', members: ['package-member'] })
+    assert.equal(saved.ok, true)
+    const id = saved.package.id
+    assert.ok((await request('list')).packages.some(p => p.id === id))
+    const other = path.join(HOME, 'not-registered')
+    assert.equal((await request('workspace/package', { id, cwd: other, enable: true })).ok, false)
+    assert.equal((await request('session/package', { id, enable: true })).ok, false)
+    assert.equal((await request('session/package', { sessionId: session.id, id, cwd: other, enable: true })).ok, true)
+    const view = await request('view?sessionId=pkg-session')
+    assert.equal(view.session.cwd, cwd)
+    assert.deepEqual(view.session.enabled, ['package-member'])
+    assert.equal(view.packages.find(p => p.id === id).active, true)
+    assert.equal((await request('view?cwd=' + encodeURIComponent(cwd))).packages.find(p => p.id === id).active, false)
+    assert.equal((await request('workspace/package', { id, cwd, enable: true })).ok, true)
+    assert.equal((await request('packages/delete', { id })).ok, true)
+    assert.deepEqual((await request('view?sessionId=pkg-session')).session.enabled, [])
+  } finally { await runEffects(state) }
+})
+
 test('会话从未保存过插件状态时，/view 也必须回传生效的工作区', async () => {
   // 回归：`session.cwd` 原先回传的是"已保存的 cwd"，而没写过插件状态的会话
   // 恒为空串。面板拿它给自身的 cwd 播种，于是每一次勾选/「回到跟随」都提交

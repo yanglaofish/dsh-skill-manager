@@ -1,0 +1,148 @@
+// Exercise the real client and authenticated handler with disposable skills.
+// Reuses the React/theme fixtures of ui-smoke.cjs, without a listening server.
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const os = require('node:os');
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
+const AdmZip = require('adm-zip');
+const assets = path.resolve(__dirname, '../../logs/skill-manager-ui');
+const output = process.env.SKM_PACKAGE_OUTPUT || assets;
+
+(async () => {
+  const home = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-package-ui-'));
+  process.env.DSH_HOME = home;
+  process.env.DSH_AGENTS_HOME = path.join(home, 'agents');
+  const cwd = path.join(home, 'workspace');
+  await fs.mkdir(cwd);
+  let handler, browser;
+  const disposers = [];
+  try {
+    const manager = require('../lib/index.js');
+    const session = { id: 'demo', header: { cwd } };
+    const webServer = { register: r => { handler = r.handler; return () => {}; } };
+    manager.apply({
+      get: name => name === 'webServer' ? webServer : undefined,
+      sessions: { list: () => [session], get: () => session },
+      tools: { register: () => () => {} }, on() {}, provide() {}, inject() {},
+      effect(fn) { disposers.push(fn()); }, logger: { info() {}, warn() {} },
+    });
+    await manager.registerWorkspace(cwd);
+    await manager.importSkillDocs([
+      ['code-review', '检查代码变更与回归风险', 'team/shared'],
+      ['design-system', '统一组件规范，检查主题和可访问性', 'team/web'],
+      ['api-contract', '对照接口规范检查请求和响应', 'team/backend'],
+      ['release-notes', '整理本次版本更新记录', 'team/shared'],
+      ['local-notes', '整理本地笔记'],
+    ].map(([name, description, repository]) => ({ repository, content: '---\nname: ' + name + '\ndescription: ' + description + '\n---\n正文' })));
+    browser = await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true });
+    const page = await browser.newPage({ viewport: { width: 1080, height: 780 }, locale: 'zh-CN' });
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.setDefaultTimeout(4500);
+    await page.route('http://localhost/**', async route => {
+      const request = route.request();
+      const url = new URL(request.url());
+      if (url.pathname === '/') return route.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset="UTF-8"><div id="root"></div>' });
+      if (!url.pathname.startsWith('/skill-manager/api/')) return route.abort();
+      const data = request.postDataBuffer();
+      let status, body;
+      await handler({
+        url: url.pathname + url.search, method: request.method(), headers: request.headers(),
+        async *[Symbol.asyncIterator]() { if (data) yield data; },
+      }, { writeHead: code => { status = code; }, end: value => { body = value; } },
+      { principal: { kind: 'owner' }, signal: new AbortController().signal });
+      await route.fulfill({ status, contentType: 'application/json', body });
+    });
+    await page.goto('http://localhost/');
+    await page.addStyleTag({ path: process.env.SKM_HOST_THEME || path.join(assets, 'host-theme.css') });
+    await page.addStyleTag({ content: 'body{margin:0;background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font-family:Segoe UI,Microsoft YaHei,sans-serif}#root{max-width:1040px;margin:auto;padding:20px;box-sizing:border-box}' });
+    for (const file of ['react.js', 'react-dom.js']) await page.addScriptTag({ path: path.join(assets, file) });
+    await page.evaluate(() => {
+      window.__ModuleLoader__ = { load: bundle => { window.plugin = bundle.factory(name => name === 'react' ? React : {}); } };
+      window.root = ReactDOM.createRoot(document.getElementById('root'));
+    });
+    await page.addScriptTag({ path: path.resolve(__dirname, '../lib/client.js') });
+    await page.evaluate(() => root.render(React.createElement(plugin.SkillManagerPanel, { initialSessionId: 'demo' })));
+    const button = name => page.getByRole('button', { name, exact: true });
+    const shot = async name => {
+      await page.evaluate(async () => {
+        await document.fonts.ready;
+        await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})));
+      });
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false);
+      await page.screenshot({ path: path.join(output, name + '.png'), fullPage: true });
+    };
+    await page.getByText('code-review', { exact: true }).waitFor();
+    await page.getByLabel('筛选来源').selectOption({ label: 'team/shared' });
+    assert.equal(await page.locator('.dskm_litem').count(), 2);
+    await page.getByLabel('筛选来源').selectOption({ label: '未记录来源' });
+    assert.equal(await page.locator('.dskm_litem').count(), 1);
+    await page.getByLabel('筛选来源').selectOption({ label: '全部来源' });
+    await button('技能包').click();
+    for (const [name, extra] of [['前端开发', 'design-system'], ['后端开发', 'api-contract']]) {
+      await button('新建技能包').click();
+      await page.getByLabel('技能包名称').fill(name);
+      for (const skill of ['code-review', extra]) await page.getByRole('checkbox', { name: skill, exact: true }).check();
+      await button('保存技能包').click();
+      await button('打开 ' + name).waitFor();
+    }
+    await shot('packages');
+    await button('编辑技能包').click();
+    await page.setViewportSize({ width: 390, height: 820 });
+    await page.evaluate(() => document.body.setAttribute('data-ds-dark-theme', ''));
+    await shot('packages-narrow');
+    await button('取消').click();
+    await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'));
+    await page.setViewportSize({ width: 960, height: 770 });
+    const bundle = path.join(home, 'sample-kit');
+    const text = name => '---\nname: ' + name + '\ndescription: sample\n---\nsample';
+    await fs.mkdir(path.join(bundle, 'skills', 'debug'), { recursive: true });
+    await fs.writeFile(path.join(bundle, 'skills', 'debug', 'SKILL.md'), text('debug'));
+    await fs.writeFile(path.join(bundle, 'other.txt'), 'unrelated');
+    await page.getByLabel('导入技能包文件夹').setInputFiles(bundle);
+    await page.getByLabel('来源仓库（可选）').fill('examples/tools');
+    await button('导入并建包').click();
+    await button('打开 sample-kit').waitFor();
+    await page.getByText('examples/tools', { exact: true }).waitFor();
+    const zip = new AdmZip();
+    for (const skill of ['debug', 'audit']) zip.addFile('repo/' + skill + '/SKILL.md', Buffer.from(text(skill)));
+    await page.getByLabel('导入技能包 ZIP').setInputFiles({ name: 'tools.zip', mimeType: 'application/zip', buffer: zip.toBuffer() });
+    await button('导入并建包').click();
+    await button('打开 tools').waitFor();
+    await page.getByText(/复用库中已有的 debug/).waitFor();
+    await button('编辑技能包').click();
+    await page.getByLabel('技能包名称').fill('工具箱');
+    await page.getByRole('checkbox', { name: 'debug', exact: true }).uncheck();
+    await button('保存技能包').click();
+    await button('打开 工具箱').waitFor();
+    page.once('dialog', dialog => dialog.accept());
+    await button('删除技能包').click();
+    await button('打开 工具箱').waitFor({ state: 'detached' });
+    assert.ok(await manager.findSkill('audit'));
+    assert.deepEqual(await manager.listWorkspaceSkills(cwd), []);
+    await button('工作区配置').click();
+    const pack = (name, active) => page.locator('.dskm_packtoggle[aria-pressed="' + active + '"]').filter({ hasText: name });
+    const toggle = async (name, enabled) => { await pack(name, !enabled).click(); await pack(name, enabled).waitFor(); };
+    await toggle('前端开发', true);
+    await toggle('后端开发', true);
+    await shot('workspace-packages');
+    await toggle('前端开发', false);
+    assert.deepEqual((await manager.listWorkspaceSkills(cwd)).map(s => s.name), ['api-contract', 'code-review']);
+    await button('全部技能').click();
+    assert.equal(await page.getByText('code-review', { exact: true }).count(), 1);
+    await page.evaluate(() => root.render(React.createElement(plugin.WorkspaceSkillsPanel, { initialSessionId: 'demo', embed: true })));
+    await toggle('前端开发', true);
+    await toggle('后端开发', false);
+    assert.deepEqual((await manager.readSessionConfig('demo')).enabled.sort(), ['code-review', 'design-system']);
+    await page.getByRole('button', { name: /回到跟随/ }).click();
+    await pack('后端开发', true).waitFor();
+    assert.equal((await manager.readSessionConfig('demo')).explicit, false);
+    assert.deepEqual(errors, []);
+    console.log('PASS 来源筛选、跨包共享、工作区与会话切换、回到跟随、窄屏和深色主题');
+  } finally {
+    await browser?.close();
+    for (const fn of disposers) if (typeof fn === 'function') await fn();
+    await fs.rm(home, { recursive: true, force: true });
+  }
+})().catch(err => { console.error(err); process.exitCode = 1; });

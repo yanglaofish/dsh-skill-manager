@@ -2,7 +2,17 @@
 
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
 
-## Install
+## Skill packages preview
+
+This branch targets DSH 0.4. Try `4.4.0-poc.1` in an isolated DSH profile using the branch below. The npm versions in the next section predate this preview.
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
+```
+
+Open **技能库 → 技能包** to group library skills or import a folder or ZIP. Optionally enter an `owner/repo` label. The source filter only changes the list. Packages can span repositories and share a single `code-review`. Turning off one package keeps skills selected manually or by another package. Changes to a package apply to workspaces and sessions using it. Removing a package keeps the library files. See the [preview notes](docs/skill-packages.md).
+
+## Install a published version
 
 For DSH 0.4.0-rc.1 and rc.2, once published use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
 

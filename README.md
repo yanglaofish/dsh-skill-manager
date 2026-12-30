@@ -2,7 +2,19 @@
 
 管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
 
-## 安装
+## 技能包预览
+
+本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.1` 仅在分支中提供。建议使用独立的 DSH 配置目录试用。
+
+```sh
+dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
+```
+
+在「技能库 → 技能包」新建「前端开发」和「后端开发」，两边都选上 `code-review`。在工作区配置里打开两个包，技能列表仍只有一项 `code-review`。停用任意一个包，另一个包仍能使用它。会话中的「技能」页也支持按包选择。
+
+也可以直接从目录或 ZIP 建包，按来源仓库筛选，再把不同仓库的成员组合起来。详见[试用说明和数据范围](docs/skill-packages.md)。来源筛选对应 [#4](https://github.com/yanglaofish/dsh-skill-manager/issues/4)。
+
+## 已发布版本的安装方式
 
 **DSH 0.4.0-rc.1 和 rc.2（插件预发布版）**
 

@@ -88,6 +88,25 @@ registerHooks({ resolve(specifier, context, next) {
     assert.equal(firstStep.startsRequestSeries, true, '不能丢失原生决策字段');
     await assert.rejects(() => skillTool.execute({ name: 'picked' }, exec(b)), /unknown|not available/);
     assert.ok((await catalog(a)).includes('preset-only'));
+    // Both package names refer to the same real library skill. The native
+    // provider must see exactly one invocation, scoped only to agent b.
+    const front = await manager.savePackage({ name: '前端', members: ['picked'] });
+    const back = await manager.savePackage({ name: '后端', members: ['picked'] });
+    const toggle = async (pkg, enable) => {
+      const result = await manager.togglePackage({ cwd, id: pkg.package.id, enable, sessionId: 'b' });
+      assert.equal(result.ok, true, result.error);
+    };
+    await toggle(front, true);
+    await toggle(back, true);
+    assert.deepEqual((await catalog(b)).filter(n => n.includes('picked')), ['picked']);
+    await toggle(front, false);
+    assert.match((await skillTool.execute({ name: 'picked' }, exec(b))).content, /会话专用正文/);
+    await toggle(back, false);
+    await assert.rejects(() => skillTool.execute({ name: 'picked' }, exec(b)), /unknown|not available/);
+    assert.ok((await catalog(a)).includes('picked'));
+    await manager.setSessionSkills('b', cwd, [], false);
+    console.log('PASS 技能包共享、会话隔离与原生 skill 调用。');
+
     await manager.linkGlobalSkillToWorkspace(cwd, 'picked');
     // 本测试关闭文件监视器，显式清掉原生 provider 缓存模拟文件变更通知。
     skillRegistry.invalidateCache();
