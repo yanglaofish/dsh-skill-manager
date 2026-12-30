@@ -191,11 +191,11 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#wide .dskm_card').filter({ hasText: 'research' }).getByRole('button', { name: '删除', exact: true }).click();
     await page.locator('#compact').getByText('没有找到匹配', { exact: false }).waitFor();
     for (const id of ['wide', 'compact']) await page.locator('#' + id).getByRole('button', { name: '工作区配置', exact: true }).click();
-    const skillRow = page.locator('#wide .dskm_litem').filter({ hasText: 'documents' });
+    const skillRow = page.locator('#wide .dskm_card').filter({ hasText: 'documents' });
     const originalRow = await skillRow.elementHandle();
     await skillRow.click();
-    await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).waitFor();
-    await page.locator('#wide .dskm_litem_on').filter({ hasText: 'documents' }).waitFor();
+    await page.locator('#compact .dskm_card_on').filter({ hasText: 'documents' }).waitFor();
+    await page.locator('#wide .dskm_card_on').filter({ hasText: 'documents' }).waitFor();
     assert.equal(await originalRow.evaluate((row) => row.isConnected), true, '勾选刷新时应保留原列表行');
     assert.equal(await originalRow.getAttribute('aria-pressed'), 'true');
     await originalRow.dispose();
@@ -215,7 +215,7 @@ const server = http.createServer(async (req, res) => {
     };
     await status('仅看启用');
     await compactPanel.getByText('documents', { exact: true }).waitFor();
-    assert.equal(await compactPanel.locator('.dskm_litem').count(), 1);
+    assert.equal(await compactPanel.locator('.dskm_card').count(), 1);
     const workspace = compactPanel.getByRole('combobox', { name: '工作区', exact: true });
     await workspace.selectOption('E:/Projects/other');
     await compactPanel.getByText('diagnosing-bugs', { exact: true }).waitFor();
@@ -230,7 +230,7 @@ const server = http.createServer(async (req, res) => {
     await compactPanel.getByRole('button', { name: '工作区配置', exact: true }).click();
     // 另一面板发起的保存延迟完成，模拟编辑期间收到后台变更通知。
     holdToggle = true;
-    await page.locator('#compact .dskm_litem_on').filter({ hasText: 'documents' }).click();
+    await page.locator('#compact .dskm_card_on').filter({ hasText: 'documents' }).click();
     await page.locator('#wide').getByRole('button', { name: '全部技能', exact: true }).click();
     await page.locator('#wide .dskm_card').filter({ hasText: 'documents' }).getByRole('button', { name: '查看/编辑', exact: true }).click();
     await page.locator('#wide').getByRole('button', { name: '编辑', exact: true }).click();
@@ -238,7 +238,7 @@ const server = http.createServer(async (req, res) => {
     await page.locator('#wide textarea').fill('# 未保存草稿');
     assert.equal(typeof releaseToggle, 'function');
     releaseToggle();
-    await page.locator('#compact .dskm_litem_off').filter({ hasText: 'documents' }).waitFor();
+    await page.locator('#compact .dskm_card_off').filter({ hasText: 'documents' }).waitFor();
     assert.equal(await page.locator('#wide textarea').inputValue(), '# 未保存草稿');
     assert.deepEqual(errors, []);
     console.log('UI 验收通过。双栏、四栏、窄屏编辑及草稿保护、主题、导入、删除、搜索和面板同步均正常。');

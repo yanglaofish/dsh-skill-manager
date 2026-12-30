@@ -4,15 +4,15 @@
 
 ## 技能包预览
 
-本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.4` 统一了单栏、双栏、四栏的启用配色，窄卡片也能显示共享数量。建议使用独立的 DSH 配置目录试用。
+本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.5` 默认双栏，可切换四栏或「按包」。建议使用独立的 DSH 配置目录试用。
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
 ```
 
-在「技能库 → 技能包」新建「前端开发」和「后端开发」，两边都选上 `code-review`。在工作区配置里打开两个包，技能列表仍只有一项 `code-review`。停用任意一个包，另一个包仍能使用它。会话中的「技能」页也支持按包选择。
+在「技能库 → 技能包」新建「前端开发」和「后端开发」，两边都选上 `code-review`。在「工作区配置 → 按包」开启两个包，技能列表仍只有一项 `code-review`。停用任意一个包，另一个包仍能使用它。会话中的「技能」页也支持按包选择。
 
-也可以直接从目录或 ZIP 建包，按来源仓库筛选，再把不同仓库的成员组合起来。详见[试用说明和数据范围](docs/skill-packages.md)。来源筛选对应 [#4](https://github.com/yanglaofish/dsh-skill-manager/issues/4)。
+从「技能包 → 从 GitHub 导入」粘贴公开仓库或子目录链接，扫描后勾选所需技能。仓库链接和「检查更新」在包名旁显示。检查后只更新你勾选的成员。自建、目录和 ZIP 包显示「自建」，保留手工管理。详见[操作与限制](docs/skill-packages.md)和[来源管理需求 #4](https://github.com/yanglaofish/dsh-skill-manager/issues/4)。
 
 ### 按启用状态筛选（分支预览）
 

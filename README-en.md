@@ -4,19 +4,19 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 ## Skill packages preview
 
-This branch targets DSH 0.4. Preview `4.4.0-poc.4` uses the same colors for enabled and inactive skills in all three layouts and keeps shared package counts visible on narrow cards. Try it in an isolated DSH profile. The npm versions in the next section predate this preview.
+This branch targets DSH 0.4. Preview `4.4.0-poc.5` defaults to two columns. Choose four columns or **按包** to browse packages. The npm versions below predate this preview.
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages
 ```
 
-Open **技能库 → 技能包** to group library skills or import a folder or ZIP. Optionally enter an `owner/repo` label. The source filter only changes the list. Packages can span repositories and share a single `code-review`. Turning off one package keeps skills selected manually or by another package. Changes to a package apply to workspaces and sessions using it. Removing a package keeps the library files. See the [preview notes](docs/skill-packages.md).
+Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [preview notes](docs/skill-packages.md).
 
 ### Filter by activation (branch preview)
 
 The original import under **全部技能** keeps skills independent. Create or edit a package to add existing skills. The package filter accepts multiple groups and **未分包** for unassigned skills. Shared results appear once. The member editor supports the same filter and bulk selection. Package labels leave the original slash command, such as `/code-review`, unchanged.
 
-Open **筛选** beside the search field. The scrollable menu groups status, packages and sources when available. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
+Open **筛选** beside the search field. The scrollable menu groups activation status and package membership. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
 
 ## Install a published version
 

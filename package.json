@@ -1,6 +1,6 @@
 {
   "name": "@yanglaofish/dsh-skill-manager",
-  "version": "4.4.0-poc.4",
+  "version": "4.4.0-poc.5",
   "description": "Skill packages for DSH 0.4.x. Organize one library by source and reuse shared skills across workspace and session selections.",
   "type": "module",
   "main": "lib/index.js",

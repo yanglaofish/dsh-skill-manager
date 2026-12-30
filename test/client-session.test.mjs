@@ -52,7 +52,7 @@ function harness(fetch) {
   function rows(node = tree, output = []) {
     if (Array.isArray(node)) { for (const child of node) rows(child, output); }
     else if (node && typeof node === 'object') {
-      if (node.type?.name === 'SkillRow') output.push(node.props);
+      if (node.type?.name === 'SkillCard') output.push(node.props);
       rows(node.props?.children, output);
     }
     return output;

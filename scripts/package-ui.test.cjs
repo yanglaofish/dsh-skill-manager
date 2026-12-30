@@ -83,11 +83,11 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
       for (const dark of [false, true]) {
         await page.evaluate(d => document.body.toggleAttribute('data-ds-dark-theme', d), dark);
         let expected;
-        for (const layout of ['单栏', '双栏', '四栏']) {
+        for (const layout of ['双栏', '四栏']) {
           await button(layout).click();
           const actual = {};
           for (const [name, pressed] of Object.entries(states)) {
-            const item = page.locator('.dskm_litem, .dskm_card').filter({ has: page.getByText(name, { exact: true }) });
+            const item = page.locator('.dskm_card').filter({ has: page.getByText(name, { exact: true }) });
             await page.mouse.move(0, 0);
             const normal = await paint(item);
             assert.equal(normal.pressed, pressed);
@@ -99,7 +99,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
         }
       }
       await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'));
-      await button('单栏').click();
+      await button('双栏').click();
     };
     const shot = async name => {
       await page.evaluate(async () => {
@@ -129,16 +129,10 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
       await menu.getByText('已选 ' + count + ' 项', { exact: true }).waitFor();
       assert.equal(await filter.locator('.dskm_filtercount').textContent(), String(count));
     };
-    await choose('team/shared');
-    await checkCount(1);
-    assert.equal(await page.locator('.dskm_litem').count(), 2);
-    await choose('team/backend');
-    await checkCount(2);
-    assert.equal(await page.locator('.dskm_litem').count(), 3);
-    await button('重置').click();
-    await choose('未记录来源');
-    assert.equal(await page.locator('.dskm_litem').count(), 1);
-    await button('重置').click();
+    assert.equal(await button('单栏').count(), 0);
+    assert.equal(await button('双栏').getAttribute('aria-pressed'), 'true');
+    await filter.click();
+    assert.equal(await menu.getByText('来源', { exact:true }).count(), 0);
     await checkCount(0);
     await close();
     await button('技能包').click();
@@ -167,8 +161,8 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
       const remove = await button('删除技能包').boundingBox();
       assert.equal(edit.y, remove.y, '长包名不能把删除按钮挤到下一行');
       const toolbar = page.locator('.dskm_pkgpanel > .dskm_pkgbar .dskm_btn');
-      assert.equal(await toolbar.evaluateAll(nodes => new Set(nodes.map(n => n.offsetTop)).size), 1,
-        '导入目录、导入 ZIP 和新建技能包保持同行');
+      assert.equal(await toolbar.count(), 4);
+      assert.ok(await toolbar.evaluateAll(nodes => nodes.every(n => n.scrollWidth <= n.clientWidth + 1)));
     }
     for (const name of extraPackages.reverse()) {
       await button('打开 ' + name).click();
@@ -200,10 +194,10 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await fs.writeFile(path.join(bundle, 'skills', 'debug', 'SKILL.md'), text('debug'));
     await fs.writeFile(path.join(bundle, 'other.txt'), 'unrelated');
     await page.getByLabel('导入技能包文件夹').setInputFiles(bundle);
-    await page.getByLabel('来源仓库（可选）').fill('examples/tools');
+
     await button('导入并建包').click();
     await button('打开 sample-kit').waitFor();
-    await page.getByText('examples/tools', { exact: true }).waitFor();
+    await page.getByText('自建', { exact:true }).waitFor();
     const zip = new AdmZip();
     for (const skill of ['debug', 'audit']) zip.addFile('repo/' + skill + '/SKILL.md', Buffer.from(text(skill)));
     await page.getByLabel('导入技能包 ZIP').setInputFiles({ name: 'tools.zip', mimeType: 'application/zip', buffer: zip.toBuffer() });
@@ -221,21 +215,23 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     assert.ok(await manager.findSkill('audit'));
     assert.deepEqual(await manager.listWorkspaceSkills(cwd), []);
     await button('工作区配置').click();
-    const pack = (name, active) => page.locator('.dskm_packtoggle[aria-pressed="' + active + '"]').filter({ hasText: name });
+    const pack = (name, active) => page.locator('.dskm_packswitch[aria-checked="' + active + '"][aria-label="' + name + '整包开关"]');
+    assert.equal(await button('双栏').getAttribute('aria-pressed'), 'true');
+    await button('按包').click();
     const toggle = async (name, enabled) => { await pack(name, !enabled).click(); await pack(name, enabled).waitFor(); };
     await toggle('前端开发', true);
     await toggle('后端开发', true);
     await shot('workspace-packages');
     await toggle('前端开发', false);
     assert.deepEqual((await manager.listWorkspaceSkills(cwd)).map(s => s.name), ['api-contract', 'code-review']);
+    await pack('前端开发',false).waitFor();
+    await page.locator('.dskm_packcard').filter({hasText:'前端开发'}).getByText('1 / 2',{exact:true}).waitFor();
+    await button('查看 前端开发').click();
+    assert.equal(await page.locator('.dskm_card').count(),2);
+    await button('全部包').click();
+    await button('双栏').click();
     await compareLayouts('工作区', { 'code-review': 'true', 'design-system': 'false' });
-    await page.setViewportSize({ width: 390, height: 740 });
-    const designRow = page.locator('.dskm_litem').filter({ hasText: 'design-system' });
-    assert.ok(await designRow.evaluate(row => {
-      const dot = row.querySelector('.dskm_dot').getBoundingClientRect();
-      const text = row.querySelector('.dskm_name').parentElement.getBoundingClientRect();
-      return dot.top >= text.top && dot.bottom <= text.bottom && dot.right < text.left;
-    }), '窄屏下状态圆点不能单独占一行');
+    await page.setViewportSize({ width:390, height:740 });
     await button('四栏').click();
     const shared = page.locator('.dskm_card').filter({ hasText: 'code-review' });
     assert.ok(await shared.locator('.dskm_tag').evaluate(tag => {
@@ -243,10 +239,10 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
       return count?.textContent === '+1' && count.offsetWidth > 0 &&
         count.getBoundingClientRect().right <= tag.getBoundingClientRect().right;
     }), '窄卡片保留共享数量');
-    await button('单栏').click();
+    await button('双栏').click();
     await page.setViewportSize({ width: 1080, height: 780 });
-    const names = async expected => assert.deepEqual((await page.locator('.dskm_litem .dskm_name').allTextContents()).sort(), expected);
-    const firstRow = page.locator('.dskm_litem').first();
+    const names = async expected => assert.deepEqual((await page.locator('.dskm_card .dskm_cardname').allTextContents()).sort(), expected);
+    const firstRow = page.locator('.dskm_card').first();
     const y = (await firstRow.boundingBox()).y;
     await filter.click();
     await menu.waitFor();
@@ -277,6 +273,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await button('全部技能').click();
     assert.equal(await page.getByText('code-review', { exact: true }).count(), 1);
     await compareLayouts('技能库', { 'code-review': null });
+    await page.setViewportSize({width:720,height:450});
     await filter.click();
     await choose('未分包');
     const list = menu.locator('.dskm_filterscroll');
@@ -290,17 +287,62 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await filter.click();
     await status('仅看启用');
     await names(['api-contract', 'code-review']);
-    await choose('team/shared');
-    await checkCount(4);
+    await filter.click();
+    await checkCount(3);
     await shot('library-menu');
     await close();
-    await names(['code-review']);
+    await names(['api-contract','code-review']);
     await page.getByRole('searchbox').fill('design');
     await page.getByText('没有符合筛选条件的技能。', { exact: true }).waitFor();
+    // Exercise both authenticated endpoints. Only the outbound GitHub data is a fixture.
+    const nativeFetch = globalThis.fetch;
+    let version = 1;
+    globalThis.fetch = async (input, init) => {
+      const u = new URL(input);
+      const data = Buffer.from('---\nname: from-github\ndescription: github example\n---\nv' + version);
+      if (u.hostname === 'api.github.com') return Response.json({sha: String(version).repeat(40),tree:[
+        {path:'skills/first/SKILL.md',mode:'100644',type:'blob',size:data.length,
+         sha:require('node:crypto').createHash('sha1').update('blob '+data.length+'\0').update(data).digest('hex')},
+      ]});
+      if (u.hostname === 'raw.githubusercontent.com') return new Response(data);
+      return nativeFetch(input, init);
+    };
+    try {
+      await button('技能包').click();
+      await button('从 GitHub 导入').click();
+      await page.getByLabel('GitHub 仓库链接').fill('https://github.com/org/sample');
+      await button('扫描仓库').click();
+      await page.getByRole('checkbox',{name:'from-github',exact:true}).check();
+      await button('导入所选').click();
+      await button('打开 sample').waitFor();
+      await page.getByText('org/sample',{exact:true}).waitFor();
+      await page.setViewportSize({width:390,height:740});
+      await shot('github-package');
+      version=2;
+      await button('检查更新').click();
+      await page.getByText('可更新',{exact:true}).waitFor();
+      await shot('github-preview');
+      const readVersion=()=>fs.readFile(path.join(manager.skillsRoot(),'from-github/SKILL.md'),'utf8');
+      assert.match(await readVersion(),/v1$/);
+      assert.ok(await button('更新所选').isDisabled());
+      await page.getByRole('checkbox',{name:'from-github',exact:true}).check();
+      await button('更新所选').click();
+      await button('检查更新').waitFor();
+      assert.match(await readVersion(),/v2$/);
+      await button('检查更新').click();
+      await page.getByText('已同步',{exact:true}).waitFor();
+      await button('取消').click();
+      await button('打开 前端开发').click();
+      assert.equal(await button('检查更新').count(),0);
+      await page.getByText('自建',{exact:true}).waitFor();
+      await page.setViewportSize({width:960,height:770});
+    } finally { globalThis.fetch=nativeFetch; }
     await page.evaluate(() => root.render(React.createElement(plugin.WorkspaceSkillsPanel, { initialSessionId: 'demo', embed: true })));
+    await button('按包').click();
     await toggle('前端开发', true);
     await toggle('后端开发', false);
     assert.deepEqual((await manager.readSessionConfig('demo')).enabled.sort(), ['code-review', 'design-system']);
+    await button('双栏').click();
     await compareLayouts('会话', { 'code-review': 'true', 'api-contract': 'false' });
     await filter.click();
     await choose('后端开发');
@@ -310,11 +352,13 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await status('仅看未启用');
     await names(['api-contract']);
     await page.getByRole('button', { name: /回到跟随/ }).click();
-    await pack('后端开发', true).waitFor();
+    await page.locator('.dskm_empty').waitFor();
     await names([]);
+    await button('按包').click();
+    await pack('后端开发',true).waitFor();
     assert.equal((await manager.readSessionConfig('demo')).explicit, false);
     assert.deepEqual(errors, []);
-    console.log('PASS 独立导入、交叉筛选、跨包共享、工作区与会话切换、回到跟随、三种布局的明暗配色与窄屏标记');
+    console.log('PASS 独立导入、交叉筛选、跨包共享、工作区与会话切换、回到跟随、按包浏览、双栏和四栏配色、GitHub 导入和更新');
   } finally {
     await browser?.close();
     for (const fn of disposers) if (typeof fn === 'function') await fn();
