@@ -4,7 +4,7 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 ## Skill packages preview
 
-This branch targets DSH 0.4. Try `4.4.0-poc.3` in an isolated DSH profile using the branch below. The npm versions in the next section predate this preview.
+This branch targets DSH 0.4. Preview `4.4.0-poc.4` uses the same colors for enabled and inactive skills in all three layouts and keeps shared package counts visible on narrow cards. Try it in an isolated DSH profile. The npm versions in the next section predate this preview.
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages

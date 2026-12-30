@@ -4,7 +4,7 @@
 
 ## 技能包预览
 
-本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.3` 仅在分支中提供。建议使用独立的 DSH 配置目录试用。
+本分支 `poc/skill-packages` 基于 `dsh4.x`，面向 DSH 0.4。预览版 `4.4.0-poc.4` 统一了单栏、双栏、四栏的启用配色，窄卡片也能显示共享数量。建议使用独立的 DSH 配置目录试用。
 
 ```sh
 dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#poc/skill-packages

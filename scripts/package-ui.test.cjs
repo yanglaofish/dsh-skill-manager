@@ -30,7 +30,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await manager.registerWorkspace(cwd);
     await manager.importSkillDocs([
       ['code-review', '检查代码变更与回归风险', 'team/shared'],
-      ['design-system', '统一组件规范，检查主题和可访问性', 'team/web'],
+      ['design-system', '统一组件规范，检查明暗主题、窄屏布局、键盘焦点和多语言界面的可访问性', 'team/web'],
       ['api-contract', '对照接口规范检查请求和响应', 'team/backend'],
       ['release-notes', '整理本次版本更新记录', 'team/shared'],
     ].map(([name, description, repository]) => ({ repository, content: '---\nname: ' + name + '\ndescription: ' + description + '\n---\n正文' })));
@@ -64,6 +64,43 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await page.addScriptTag({ path: path.resolve(__dirname, '../lib/client.js') });
     await page.evaluate(() => root.render(React.createElement(plugin.SkillManagerPanel, { initialSessionId: 'demo' })));
     const button = name => page.getByRole('button', { name, exact: true });
+    // Exercise the rendered theme, including inherited text colors and hover.
+    const compareLayouts = async (scope, states) => {
+      const paint = async el => el.evaluate(async node => {
+        const style = getComputedStyle(node);
+        void style.backgroundColor;
+        await Promise.all(node.getAnimations().map(a => a.finished.catch(() => {})));
+        const color = selector => getComputedStyle(node.querySelector(selector)).color;
+        const dot = node.querySelector('.dskm_dot');
+        return {
+          pressed: node.getAttribute('aria-pressed'), bg: style.backgroundColor,
+          border: node.hasAttribute('aria-pressed') ? style.borderTopColor : null,
+          opacity: style.opacity, filter: style.filter,
+          title: color('.dskm_name, .dskm_cardname'), desc: color('.dskm_desc, .dskm_carddesc'),
+          dot: dot && dot.getClientRects().length ? getComputedStyle(dot).backgroundColor : null,
+        };
+      });
+      for (const dark of [false, true]) {
+        await page.evaluate(d => document.body.toggleAttribute('data-ds-dark-theme', d), dark);
+        let expected;
+        for (const layout of ['单栏', '双栏', '四栏']) {
+          await button(layout).click();
+          const actual = {};
+          for (const [name, pressed] of Object.entries(states)) {
+            const item = page.locator('.dskm_litem, .dskm_card').filter({ has: page.getByText(name, { exact: true }) });
+            await page.mouse.move(0, 0);
+            const normal = await paint(item);
+            assert.equal(normal.pressed, pressed);
+            await item.hover();
+            actual[name] = { normal, hover: await paint(item) };
+          }
+          if (expected) assert.deepEqual(actual, expected, scope + ' ' + layout + (dark ? ' 深色' : ' 浅色'));
+          else expected = actual;
+        }
+      }
+      await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'));
+      await button('单栏').click();
+    };
     const shot = async name => {
       await page.evaluate(async () => {
         await document.fonts.ready;
@@ -113,6 +150,34 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
       await button('打开 ' + name).waitFor();
     }
     await shot('packages');
+    const extraPackages = ['UI', 'QA 回归测试', '文档与发布', '跨平台无障碍与多语言界面适配检查 · Accessibility & Localization'];
+    for (const name of extraPackages) {
+      await button('新建技能包').click();
+      await page.getByLabel('技能包名称').fill(name);
+      await button('保存技能包').click();
+      await button('打开 ' + name).waitFor();
+    }
+    for (const width of [604, 390, 320]) {
+      await page.setViewportSize({ width, height: 640 });
+      const nav = page.locator('.dskm_pkgnav');
+      assert.equal(await nav.locator('button').count(), 6);
+      assert.ok(await nav.evaluate(el => el.scrollWidth <= el.clientWidth && el.scrollHeight <= el.clientHeight),
+        '窄屏技能包导航应能同时看到六个包');
+      const edit = await button('编辑技能包').boundingBox();
+      const remove = await button('删除技能包').boundingBox();
+      assert.equal(edit.y, remove.y, '长包名不能把删除按钮挤到下一行');
+      const toolbar = page.locator('.dskm_pkgpanel > .dskm_pkgbar .dskm_btn');
+      assert.equal(await toolbar.evaluateAll(nodes => new Set(nodes.map(n => n.offsetTop)).size), 1,
+        '导入目录、导入 ZIP 和新建技能包保持同行');
+    }
+    for (const name of extraPackages.reverse()) {
+      await button('打开 ' + name).click();
+      page.once('dialog', dialog => dialog.accept());
+      await button('删除技能包').click();
+      await button('打开 ' + name).waitFor({ state: 'detached' });
+    }
+    await page.setViewportSize({ width: 1080, height: 780 });
+    await button('打开 后端开发').click();
     await button('新建技能包').click();
     await choose('未分包');
     await close();
@@ -163,6 +228,23 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await shot('workspace-packages');
     await toggle('前端开发', false);
     assert.deepEqual((await manager.listWorkspaceSkills(cwd)).map(s => s.name), ['api-contract', 'code-review']);
+    await compareLayouts('工作区', { 'code-review': 'true', 'design-system': 'false' });
+    await page.setViewportSize({ width: 390, height: 740 });
+    const designRow = page.locator('.dskm_litem').filter({ hasText: 'design-system' });
+    assert.ok(await designRow.evaluate(row => {
+      const dot = row.querySelector('.dskm_dot').getBoundingClientRect();
+      const text = row.querySelector('.dskm_name').parentElement.getBoundingClientRect();
+      return dot.top >= text.top && dot.bottom <= text.bottom && dot.right < text.left;
+    }), '窄屏下状态圆点不能单独占一行');
+    await button('四栏').click();
+    const shared = page.locator('.dskm_card').filter({ hasText: 'code-review' });
+    assert.ok(await shared.locator('.dskm_tag').evaluate(tag => {
+      const count = tag.querySelector('.dskm_membercount');
+      return count?.textContent === '+1' && count.offsetWidth > 0 &&
+        count.getBoundingClientRect().right <= tag.getBoundingClientRect().right;
+    }), '窄卡片保留共享数量');
+    await button('单栏').click();
+    await page.setViewportSize({ width: 1080, height: 780 });
     const names = async expected => assert.deepEqual((await page.locator('.dskm_litem .dskm_name').allTextContents()).sort(), expected);
     const firstRow = page.locator('.dskm_litem').first();
     const y = (await firstRow.boundingBox()).y;
@@ -194,6 +276,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     assert.deepEqual((await manager.listWorkspaceSkills(cwd)).map(s => s.name), ['api-contract', 'code-review']);
     await button('全部技能').click();
     assert.equal(await page.getByText('code-review', { exact: true }).count(), 1);
+    await compareLayouts('技能库', { 'code-review': null });
     await filter.click();
     await choose('未分包');
     const list = menu.locator('.dskm_filterscroll');
@@ -218,6 +301,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await toggle('前端开发', true);
     await toggle('后端开发', false);
     assert.deepEqual((await manager.readSessionConfig('demo')).enabled.sort(), ['code-review', 'design-system']);
+    await compareLayouts('会话', { 'code-review': 'true', 'api-contract': 'false' });
     await filter.click();
     await choose('后端开发');
     await filter.click();
@@ -230,7 +314,7 @@ const output = process.env.SKM_PACKAGE_OUTPUT || assets;
     await names([]);
     assert.equal((await manager.readSessionConfig('demo')).explicit, false);
     assert.deepEqual(errors, []);
-    console.log('PASS 独立导入、来源与多包交叉筛选、跨包共享、工作区与会话切换、回到跟随、窄屏和深色主题');
+    console.log('PASS 独立导入、交叉筛选、跨包共享、工作区与会话切换、回到跟随、三种布局的明暗配色与窄屏标记');
   } finally {
     await browser?.close();
     for (const fn of disposers) if (typeof fn === 'function') await fn();
