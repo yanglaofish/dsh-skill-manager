@@ -32,6 +32,19 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v4
+      - name: Select npm channel for DSH 0.4
+        shell: bash
+        run: |
+          VER="$(node -p "require('./package.json').version")"
+          [[ "$GITHUB_REF" == "refs/tags/v$VER" ]] || exit 1
+          case "$VER" in
+            4.*-alpha.*) CHANNEL=alpha ;;
+            4.*-rc.*|4.*-beta.*) CHANNEL=next ;;
+            *-*) exit 1 ;;
+            4.*) CHANNEL=latest ;;
+            *) exit 1 ;;
+          esac
+          echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
 
       - uses: actions/setup-node@v4
         with:
@@ -102,23 +115,7 @@ jobs:
             exit 0
           fi
 
-          # npm 拒绝给"低于当前 latest"的版本**隐式**打 latest：
-          #   Cannot implicitly apply the "latest" tag because previously published
-          #   version 4.3.5 is higher than the new version 2.0.1.
-          # 而本插件的版本号是「代际对齐」的（2.x 服务 dsh 0.2.x，数字上低于旧的 4.x 线），
-          # 所以必须**显式**指定 tag：
-          #   * 当前世代（major >= 2）必须接管 latest —— 否则 `npm i <pkg>` 仍会装到旧的
-          #     4.x 代码（4.3.5 是坏的那一版）。显式 --tag latest 不做高低检查。
-          #   * 历史世代线（major = 1，服务 dsh 0.1.x）数字同样更低，但它不该抢 latest，
-          #     发到自己的 `legacy` tag 即可 —— `npm i <pkg>@1` 依然可用（按版本号，不依赖
-          #     tag 名）。tag 名**必须不是合法的 semver range**：npm 会直接拒绝
-          #     `--tag v1`（`Tag name must not be a valid SemVer range: v1`）。
-          MAJOR="${VER%%.*}"
-          if [ "$MAJOR" = "1" ]; then
-            PRIMARY_TAG="legacy"
-          else
-            PRIMARY_TAG="latest"
-          fi
+          PRIMARY_TAG="$CHANNEL"
           echo "publishing ${VER} with --tag ${PRIMARY_TAG}"
 
           STATUS=0
@@ -159,6 +156,27 @@ jobs:
       #     201，实际同步的是名为 "-" 的包（2026-10-28 核对任务日志确认）。
       #  2) 只 PUT 一次不够：PUT 返回 201 只是入队确认，不等于同步完成。实测要
       #     11~33 轮（2~4 分钟）才拉到，所以这里每轮先重发再轮询（LESSONS §28）。
+      - name: Preserve versioned npm channels
+        shell: bash
+        run: |
+          PKG="$(node -p "require('./package.json').name")"
+          VER="$(node -p "require('./package.json').version")"
+          [[ "$(npm view "$PKG@$CHANNEL" version)" == "$VER" ]] || exit 1
+          for major in 2 3 4; do
+            if [[ "$major" == 4 && "$CHANNEL" != latest ]]; then continue; fi
+            target=$(npm view "$PKG" versions --json | node -e '
+              const versions = JSON.parse(require("fs").readFileSync(0,"utf8"))
+              const eligible = versions.filter(v => /^\d+\.\d+\.\d+$/.test(v) && v.split(".")[0] === process.argv[1])
+              if (!eligible.length) process.exit(1)
+              console.log(eligible.sort((a,b)=>a.localeCompare(b,"en",{numeric:true})).at(-1))
+            ' "$major")
+            if [[ "$major" == 4 && "$target" != "$VER" ]]; then exit 1; fi
+            if [[ "$(npm view "$PKG" "dist-tags.dsh$major")" != "$target" ]]; then
+              npm dist-tag add "$PKG@$target" "dsh$major"
+            fi
+            [[ "$(npm view "$PKG@dsh$major" version)" == "$target" ]] || exit 1
+          done
+
       - name: Taobao mirror — active sync + poll until this version resolves
         shell: bash
         run: |
@@ -173,11 +191,11 @@ jobs:
               -o /tmp/sync.json -w "trigger ${i}: http=%{http_code}\n" || true
             # 用环境变量传版本号（`node -e` 的 argv 下标易错，见 dsh-proxy-pro LESSONS §29）
             STATE=$(curl --connect-timeout 10 --max-time 15 -sS "https://registry.npmmirror.com/${ENC}?release-check=${GITHUB_RUN_ID:-local}-${i}" \
-              | TARGET_VERSION="${VER}" node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);const has=Object.prototype.hasOwnProperty.call(j.versions||{},process.env.TARGET_VERSION);console.log((has?'VERSION_OK ':'MISSING ')+(j['dist-tags']?.latest||''))}catch{console.log('UNREADABLE ')}})" 2>/dev/null || echo 'UNREADABLE ')
+              | TARGET_VERSION="${VER}" node -e "let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{try{const j=JSON.parse(d);const has=Object.prototype.hasOwnProperty.call(j.versions||{},process.env.TARGET_VERSION);console.log((has?'VERSION_OK ':'MISSING ')+(j['dist-tags']?.[process.env.CHANNEL]||''))}catch{console.log('UNREADABLE ')}})" 2>/dev/null || echo 'UNREADABLE ')
             echo "poll ${i}: tb state=${STATE} (want version ${VER})"
             case "${STATE}" in
               VERSION_OK*)
-                if [ "${VER%%.*}" = "1" ] || [ "${STATE}" = "VERSION_OK ${VER}" ]; then
+                if [ "${STATE}" = "VERSION_OK ${VER}" ]; then
                   echo "SYNCED: ${VER} is resolvable on npmmirror with the expected dist-tag"
                   exit 0
                 fi
