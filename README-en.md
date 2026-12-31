@@ -8,6 +8,8 @@ Manage your skill library, choose workspace defaults, and override them for indi
 
 Switch languages under **Settings → General → Language** in DSH. The library, filters, editor, workspace and session controls update immediately. Choose Chinese or English. Other languages use English as the fallback. Your descriptions, package names, files, paths and slash commands stay as written.
 
+When you return from General after a language change, the settings panel restores your selected workspace, filters, package draft and GitHub selections within the same connection. It checks that the workspace or package is still available. It never resubmits an import or update. Select any local files again if you leave an import in progress.
+
 To try the branch build with DSH 0.4, run `npm pack` in this checkout and install it with `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz`. The table below lists published versions. The 4.4.0 panel uses Chinese labels.
 
 ## Choose your DSH version
@@ -105,10 +107,10 @@ It registers a native DSH skill provider for session selections and manages how 
 
 ## Usage
 
-**Recommended: manage from the UI** — after starting `dsh web`, open Settings → Skill Management:
+After starting `dsh web`, open **Settings → Skill Manager**.
 
 - Click a skill card in the library or search results to open its root `SKILL.md`. You can also focus the skill name and press Enter or Space. Select **Edit** to change the source. Use **Save**, Ctrl+S or ⌘+S to write the file (up to 2 MB). On narrow screens the folder button opens the file list.
-- **Workspace skills** tab: pick a workspace from the dropdown at the top (auto-resolves the current session's workspace); the list below shows which skills are enabled there (disabled rows get a grey outline); preset skills are read-only and labelled with their owning preset.
+- Under **Workspace settings**, choose a workspace in the dropdown. It defaults to the current session's workspace. The list shows which skills it uses. Preset skills are read-only and show their preset's name.
 - **Search box**: type a keyword for cross-layer full-text search (name / description / whenToUse / body); results annotate hit fields and show context snippets.
 - **Conversation "Skills" tab**: view and temporarily adjust the current session's enabled skills.
 
@@ -152,7 +154,7 @@ dsh-skill-manager
 │       └── SkillRow              shared row component for all three surfaces
 ├── cordis.patch.yml          bundle patch: mounts the host plugin row
 ├── test/
-│   ├── unit.mjs              165 isolated assertions (temporary DSH_HOME, error boundaries)
+│   ├── unit.mjs              Isolated checks with a temporary DSH_HOME
 │   └── seed-sample.mjs       sample-skill writer (dev verification)
 ├── README.md / README-en.md
 └── package.json              bundle manifest: exports + dsh.client (v4.1.0)
@@ -213,7 +215,8 @@ Collects across global (enabled + disabled) / presets / all registered workspace
 
 - **Windows cross-volume**: with `~/.dsh` on C: and the workspace on D:, hard links always fail (`EXDEV`); symlinks need Developer Mode/admin rights. The design is therefore *directory symlink first, auto-degrade to whole-dir copy* — both transports behave identically from the outside.
 - **Cross-platform deployment** (v4.0): absolute-path checks use `node:path.isAbsolute` (Windows `/` `\`, POSIX `/`, UNC all handled); `samePath` compares case-insensitively on Windows; the client normalizes path separators. Runs on Windows / Linux / macOS.
-- **Security gates** (v4.0): skill-name/sessionId whitelists (`isValidIdentifier`) block path traversal; write-side cwds must be registered workspaces (`assertRegisteredWorkspace`); caps: 2MB HTTP body, 50MB zip upload / 1000 entries / 100MB expansion; all error text is localized (Chinese) and the UI pre-checks size limits before upload/save.
+- Skill and session identifiers are validated. Workspace writes require a registered workspace. The UI checks the size before upload or save. Limits are 2 MB per request body and 50 MB per ZIP, with up to 1,000 entries and 100 MB unpacked.
+- Panel errors follow the DSH language. External diagnostics and existing tool responses keep their original text.
 - **UTF-8 BOM**: Windows editors often prepend a BOM that breaks the strict `^---` frontmatter delimiter and silently drops the whole frontmatter — `parseSkillDoc` strips it up front.
 - **Tool schema**: a bare `parameters` map (`{key: spec}`) is read as a JSON Schema during model projection, yielding `type: null` and a hard error. `registerTool` normalizes every tool to `{type:'object', properties, required}` (equivalent to `defineTool`), so all 13 tools pass validation.
 - **Host service façade** (v4.0): `ctx.provide('skillManager', …)` exposes a 17-method programming interface; other plugins `inject: ['skillManager']` — no HTTP or model tools required.
@@ -241,9 +244,9 @@ npm run test:browser
 The browser test uses the DSH locale service and isolated skill data. It checks live switching with an open filter, an unsaved file, a GitHub error and a populated session. Set `DSH_UI_RUNTIME` to reuse an existing test project, `DSH_LOCALE_MODULE` for a specific DSH locale client file and `SKM_HOST_THEME` for an exported theme stylesheet.
 
 ```sh
-npm test                                    # both steps below; both must be green
-node test/unit.mjs                          # 219 isolated assertions (temporary DSH_HOME, no pollution)
-node --test test/manifest-compat.test.mjs   # 17 runtime-generation / assembly guards
+npm test                       # Runs both suites below
+node test/unit.mjs             # Isolated checks in a temporary DSH_HOME
+node --test test/*.test.mjs    # Integration, compatibility and localization tests
 ```
 
 `test/manifest-compat.test.mjs` catches the class of failures unit tests cannot see — all of them **silent**:

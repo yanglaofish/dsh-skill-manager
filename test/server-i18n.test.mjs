@@ -154,7 +154,7 @@ test('session read errors are bilingual in the view without rewriting session st
 
 test('only unnamed built-in presets get localized fallback labels in the panel', async t => {
   const { request, tools } = await panel(t, {
-    agentPresets: { list: () => [{ id: 'standard' }, { id: 'ptc', name: 'PTC 模式' }], acquireScope: id => ({ key: id }) },
+    agentPresets: { list: () => [{ id: 'standard' }, { id: 'chat' }, { id: 'cordis' }, { id: 'ptc', name: 'PTC 模式' }], acquireScope: id => ({ key: id }) },
     skills: { list: ({ scope }) => scope ? [{ name: 'sample-' + scope }] : [] },
   });
   for (const path of ['/list', '/view', '/search?q=sample']) {
@@ -164,6 +164,10 @@ test('only unnamed built-in presets get localized fallback labels in the panel',
     assert.equal(builtin.label, '标准模式');
     assert.equal(builtin.labelI18n?.zh, '标准模式');
     assert.match(builtin.labelI18n.en, /standard/i);
+    const chat = items.find(s => s.name === 'sample-chat').preset;
+    assert.equal(chat.label, 'chat');
+    assert.deepEqual(chat.labelI18n, {zh:'聊天模式', en:'Chat mode'});
+    assert.equal(items.find(s => s.name === 'sample-cordis').preset.labelI18n.en, 'Creator mode');
     const named = items.find(s => s.name === 'sample-ptc').preset;
     assert.equal(named.label, 'PTC 模式');
     assert.equal(named.labelI18n, undefined);

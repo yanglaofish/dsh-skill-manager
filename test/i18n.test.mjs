@@ -70,5 +70,7 @@ test('DSH can resolve plugin titles and descriptions from both exported locale f
     const { meta } = JSON.parse(read(target.replace('*', lang)));
     assert.ok(meta.title && meta.description);
     assert.equal(/\p{Script=Han}/u.test(meta.title + meta.description), lang === 'zh');
+    assert.ok(pkg.files.includes(meta.detail));
+    assert.match(read(meta.detail), lang === 'zh' ? /## 选择适合你的 DSH 版本/ : /## Choose your DSH version/);
   }
 });

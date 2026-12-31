@@ -8,6 +8,8 @@
 
 本分支的技能管理面板跟随 DSH「设置 → 通用设置 → 语言」。切换中文或 English 后，技能库、包筛选、文件编辑器、工作区和会话立即更新。其他语言默认显示英文。技能正文、包名、路径、命令和用户填写的描述保持原样。
 
+在同一连接内切换语言再返回设置面板时，插件会核对工作区和技能包，恢复选中的工作区、筛选条件、技能包草稿及 GitHub 勾选项。导入和更新不会自动重复提交。离开本地文件导入页面后，需要重新选取文件。
+
 使用 DSH 0.4 的开发者可从本分支运行 `npm pack`，再用 `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz` 安装本地构建。下表列出已发布版本，4.4.0 的面板仍使用中文。
 
 ## 选择适合你的 DSH 版本
@@ -210,7 +212,7 @@ DSH 的「技能」是带 YAML frontmatter 的 Markdown 文件，是代理可复
 **推荐：页面管理** —— 启动 `dsh web` 后，进入设置 → 技能管理：
 
 技能以包含 `SKILL.md` 的文件夹保存。在“全部技能”或搜索结果中点击技能卡片即可打开详情，也可以聚焦技能名后按 Enter 或空格。点详情中的“编辑”修改内容，再用顶部的“保存”或“取消”完成操作。单个文件的保存上限为 2 MB。可通过“导入技能”批量导入技能文件夹。
-- **工作区技能**标签页：顶部下拉选择工作区（自动定位当前会话的工作区），下方列出该工作区启用的技能（未启用行灰描边）；preset 技能只读并标注所属预设。
+- 在**工作区配置**顶部的下拉菜单中选择工作区，默认定位到当前会话的工作区。下方列出启用情况，预设技能只读并标注所属预设。
 - **搜索框**：输入关键词即跨全部层级全文检索（名称/描述/whenToUse/正文），结果标注命中字段与上下文片段。
 - **会话页「技能」tab**：查看并临时调整当前会话启用的技能子集。
 
@@ -253,7 +255,7 @@ dsh-skill-manager
 │       └── SkillRow             三处共用的统一技能行组件
 ├── cordis.patch.yml          bundle patch：挂载宿主侧插件行
 ├── test/
-│   ├── unit.mjs              219 条隔离单测（临时 DSH_HOME，含错误边界）
+│   ├── unit.mjs              隔离单测（临时 DSH_HOME，含错误边界）
 │   ├── manifest-compat.test.mjs  世代护栏：peer 范围 / 客户端 inject / 晚挂载 webServer / 预设作用域
 │   └── seed-sample.mjs       示例技能写入工具（开发验证用）
 ├── docs/
@@ -325,7 +327,8 @@ Client 勾选技能即固定显式子集（`explicit=true`）：宿主允许库�
 
 - **Windows 跨盘**：`~/.dsh` 在 C 盘、工作区在 D 盘时硬链接必然失败（`EXDEV`）。symlink 需要开发者模式/管理员权限，故设计为**优先目录 symlink、自动降级整目录复制**，两种传输方式对外行为一致。
 - **跨平台部署**（v4.0）：绝对路径判断用 `node:path.isAbsolute`（Windows 正/反斜杠、POSIX `/`、UNC 均正确）；路径相等比较 `samePath` 在 Windows 大小写不敏感；客户端路径分隔符归一化。Windows / Linux / macOS 均可运行。
-- **安全门禁**（v4.0）：技能名/sessionId 白名单（`isValidIdentifier`）杜绝路径穿越；写操作 cwd 必须是已登记工作区（`assertRegisteredWorkspace`）；HTTP body 2MB、zip 上传 50MB / 条目 1000 / 解压 100MB 上限；错误文案全部中文化，前端上传/保存前即有体积预检。
+- 插件会校验技能名和会话标识，只允许向已登记的工作区写入。上传和保存前会检查大小。普通请求体上限 2 MB，ZIP 上限 50 MB、1,000 个条目，解压后上限 100 MB。
+- 面板错误提示跟随 DSH 语言，外部诊断和原有工具返回的错误保留原文。
 - **UTF-8 BOM**：Windows 编辑器常给文件加 BOM，破坏严格的 `^---` frontmatter 分隔符导致整段解析失败——`parseSkillDoc` 开头剥离。
 - **工具 schema**：裸 `parameters` 映射（`{key: spec}`）在模型投影时被当作 JSON Schema 读取，`type` 为 null 直接报错。`registerTool` 统一规范化为 `{type:'object', properties, required}`（与 `defineTool` 输出等价），13 个工具全部通过校验。
 - **宿主服务门面**（v4.0）：`ctx.provide('skillManager', …)` 暴露 17 个方法的编程接口，其他插件 `inject: ['skillManager']` 即用，无需走 HTTP 或模型工具。
@@ -340,9 +343,9 @@ Client 勾选技能即固定显式子集（`explicit=true`）：宿主允许库�
 ## 开发
 
 ```sh
-npm test          # = 下面两步；两者都必须绿
-node test/unit.mjs                      # 219 条隔离单测（临时 DSH_HOME，不污染真实环境）
-node --test test/manifest-compat.test.mjs   # 17 条运行时世代 / 装配护栏
+npm test                       # 执行下方两组测试
+node test/unit.mjs             # 隔离单测，使用临时 DSH_HOME
+node --test test/*.test.mjs    # 集成、兼容性与双语测试
 ```
 
 `test/manifest-compat.test.mjs` 拦的是**单测抓不到**的那一类问题——它们全都是"静默失败"：

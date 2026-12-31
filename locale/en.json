@@ -1,6 +1,7 @@
 {
   "meta": {
     "title": "Skill Manager",
+    "detail": "README-en.md",
     "description": "Import skills from local files or GitHub, group them into packages and choose which skills to enable for each workspace or session."
   }
 }
