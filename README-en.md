@@ -8,17 +8,21 @@ Check `dsh --version` or **About** on Desktop. The default branch `master` track
 
 | DSH runtime | Published npm package | GitHub source |
 | --- | --- | --- |
-| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.2` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
 | [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) from 0.3.0-rc.2 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) from 0.2.0-rc.2 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
-**For skill packages, install the GitHub version on DSH 0.4.** The source version is `4.4.0-rc.2`. The published npm version `4.4.0-rc.1` predates skill packages. On Desktop, enter the GitHub source from the table. On Web, run the command below. Restart the corresponding DSH instance.
+### Install or upgrade on DSH 0.4
+
+**[4.4.0-rc.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0-rc.2) includes skill packages.** It supports DSH `>=0.4.0-rc.1 <0.5.0-0`. On Desktop, enter `@yanglaofish/dsh-skill-manager@4.4.0-rc.2` in the plugin manager. On Web, run the following command.
 
 ```sh
-dsh plugin --profile web add github:yanglaofish/dsh-skill-manager#dsh4.x
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.2
 ```
 
-Keep the npm version suffix. Omitting it follows `latest`, and `@4` alone can select the old 4.3.5 release built for DSH 0.1.
+Restart the corresponding DSH instance and check the version under **Settings → 技能管理**. Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
+
+Use `@next` to track release candidates. Omitting the suffix follows `latest`, and `@4` alone can select the old 4.3.5 release built for DSH 0.1. For GitHub installs, replace the package name with the matching source from the table.
 
 ## Skill packages and session controls
 
@@ -26,7 +30,7 @@ The default layout uses two columns. Choose four columns or **按包** to browse
 
 On DSH `0.4.0-rc.2` and `0.4.1-alpha.1`, type `/` after saving a skill selection, switching a package or returning to workspace defaults in a session. The menu reads the updated catalog for that session in the current window. Other DSH versions retain their native cache behavior.
 
-Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [preview notes](docs/skill-packages.md).
+Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [skill package guide](docs/skill-packages.md).
 
 ### Filter by activation
 
@@ -34,9 +38,7 @@ The original import under **全部技能** keeps skills independent. Create or e
 
 Open **筛选** beside the search field. The scrollable menu groups activation status and package membership. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
 
-## Install a published version
-
-For DSH 0.4.0-rc.1 and rc.2, use `@yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Desktop or `dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.1` on Web. Panel access requires an authenticated owner.
+## Install on older DSH versions
 
 **DSH 0.3.x from 0.3.0-rc.2 · plugin 3.x**
 

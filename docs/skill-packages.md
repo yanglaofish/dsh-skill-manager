@@ -1,6 +1,6 @@
 # 技能包使用说明
 
-技能包随 `master` 和 `dsh4.x` 的 4.4.0-rc.2 源码提供，面向 DSH 0.4。试用时可指定独立的 `DSH_HOME` 和 `DSH_AGENTS_HOME`，并使用示例工作区。多个 profile 可以共用同一个技能库，仅切换 profile 无法隔离库和工作区文件。
+技能包从 [4.4.0-rc.2](../README.md#dsh-04-安装与升级) 起随 npm 包提供，面向 DSH 0.4。试用时可指定独立的 `DSH_HOME` 和 `DSH_AGENTS_HOME`，并使用示例工作区。多个 profile 可以共用同一个技能库，仅切换 profile 无法隔离库和工作区文件。
 
 ## 先试两个包共用一个技能
 
