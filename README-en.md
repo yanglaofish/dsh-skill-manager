@@ -1,6 +1,14 @@
 # dsh-skill-manager
 
+[简体中文](README.md) · English
+
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
+
+### Bilingual preview in 4.5.0
+
+Switch languages under **Settings → General → Language** in DSH. The library, filters, editor, workspace and session controls update immediately. Choose Chinese or English. Other languages use English as the fallback. Your descriptions, package names, files, paths and slash commands stay as written.
+
+To try the branch build with DSH 0.4, run `npm pack` in this checkout and install it with `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz`. The table below lists published versions. The 4.4.0 panel uses Chinese labels.
 
 ## Choose your DSH version
 
@@ -20,23 +28,23 @@ Check `dsh --version` or **About** on Desktop. The default branch `master` track
 dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0
 ```
 
-Restart the corresponding DSH instance and check the version under **Settings → 技能管理**. Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
+Restart the corresponding DSH instance and check the version under **Settings → Skill Manager** (技能管理 in 4.4.0). Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
 
 Use `@dsh4` or `@4` to track stable 4.x releases. Omitting the suffix follows npm’s `latest`, currently 4.4.0. Use `@next` to try release candidates. For GitHub installs, replace the package name with the matching source from the table.
 
 ## Skill packages and session controls
 
-The default layout uses two columns. Choose four columns or **按包** to browse packages. Click a card to view or edit a skill.
+The default layout uses two columns. Choose **4 columns** for a denser view or **By package** to browse packages. Click a card to view or edit a skill.
 
 On DSH `0.4.0-rc.2` and `0.4.1-alpha.1`, type `/` after saving a skill selection, switching a package or returning to workspace defaults in a session. The menu reads the updated catalog for that session in the current window. Other DSH versions retain their native cache behavior.
 
-Open **技能库 → 技能包 → 从 GitHub 导入** to scan a public repository or subdirectory. Select skills to import, then use **检查更新** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **自建** and stay offline. Package switches preserve manually selected and shared skills. See the [skill package guide](docs/skill-packages.md).
+Open **Skill Library → Skill Packages → Import from GitHub** to scan a public repository or subdirectory. Select skills to import, then use **Check for updates** next to the repository to review and apply selected changes. Locally assembled packages and folder or ZIP imports show **Custom** and stay offline. Package switches preserve manually selected and shared skills. See the [skill package guide in Chinese](docs/skill-packages.md).
 
 ### Filter by activation
 
-The original import under **全部技能** keeps skills independent. Create or edit a package to add existing skills. The package filter accepts multiple groups and **未分包** for unassigned skills. Shared results appear once. The member editor supports the same filter and bulk selection. Package labels leave the original slash command, such as `/code-review`, unchanged.
+The original import under **All Skills** keeps skills independent. Create or edit a package to add existing skills. The package filter accepts multiple groups and **Ungrouped** for unassigned skills. Shared results appear once. The member editor supports the same filter and bulk selection. Package labels leave the original slash command, such as `/code-review`, unchanged.
 
-Open **筛选** beside the search field. The scrollable menu groups activation status and package membership. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear under all only.
+Open **Filter** beside the search field. The scrollable menu groups activation status and package membership. Its badge counts active conditions. The library and workspace panels use the selected workspace. The session panel uses the effective session selection. Filters combine with text search and never change activation. Read-only presets appear only under **All**.
 
 ## Install on older DSH versions
 
@@ -218,6 +226,19 @@ Collects across global (enabled + disabled) / presets / all registered workspace
 - **No build step**: both halves are plain JS; the client bundle is hand-written `react.createElement`, no JSX/TS/bundler required — install and run.
 
 ## Development
+
+### Test the bilingual interface
+
+With Node.js 24, run the commands below from this checkout. Set `CHROME_PATH` to an installed Chrome or Edge executable, or install Playwright's Chromium browser.
+
+```sh
+npm install --legacy-peer-deps
+npm install --prefix .test-runtime --no-save @deepseek-ai/dsh@0.4.0-rc.2 react@18.3.1 react-dom@18.3.1 playwright
+npm test
+npm run test:browser
+```
+
+The browser test uses the DSH locale service and isolated skill data. It checks live switching with an open filter, an unsaved file, a GitHub error and a populated session. Set `DSH_UI_RUNTIME` to reuse an existing test project, `DSH_LOCALE_MODULE` for a specific DSH locale client file and `SKM_HOST_THEME` for an exported theme stylesheet.
 
 ```sh
 npm test                                    # both steps below; both must be green

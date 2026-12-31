@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Skill Manager",
+    "description": "Import skills from local files or GitHub, group them into packages and choose which skills to enable for each workspace or session."
+  }
+}

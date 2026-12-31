@@ -1,6 +1,14 @@
 # dsh-skill-manager
 
+简体中文 · [English](README-en.md)
+
 管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
+
+### 4.5.0 双语预览
+
+本分支的技能管理面板跟随 DSH「设置 → 通用设置 → 语言」。切换中文或 English 后，技能库、包筛选、文件编辑器、工作区和会话立即更新。其他语言默认显示英文。技能正文、包名、路径、命令和用户填写的描述保持原样。
+
+使用 DSH 0.4 的开发者可从本分支运行 `npm pack`，再用 `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz` 安装本地构建。下表列出已发布版本，4.4.0 的面板仍使用中文。
 
 ## 选择适合你的 DSH 版本
 
