@@ -8,21 +8,21 @@ Check `dsh --version` or **About** on Desktop. The default branch `master` track
 
 | DSH runtime | Published npm package | GitHub source |
 | --- | --- | --- |
-| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.2` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
 | [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) from 0.3.0-rc.2 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) from 0.2.0-rc.2 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
 ### Install or upgrade on DSH 0.4
 
-**[4.4.0-rc.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0-rc.2) includes skill packages.** It supports DSH `>=0.4.0-rc.1 <0.5.0-0`. On Desktop, enter `@yanglaofish/dsh-skill-manager@4.4.0-rc.2` in the plugin manager. On Web, run the following command.
+**[4.4.0 stable](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0) includes skill packages.** It supports DSH `>=0.4.0-rc.1 <0.5.0-0`. On Desktop, enter `@yanglaofish/dsh-skill-manager@4.4.0` in the plugin manager. On Web, run the following command.
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.2
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0
 ```
 
 Restart the corresponding DSH instance and check the version under **Settings → 技能管理**. Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
 
-Use `@next` to track release candidates. Omitting the suffix follows `latest`, and `@4` alone can select the old 4.3.5 release built for DSH 0.1. For GitHub installs, replace the package name with the matching source from the table.
+Use `@dsh4` or `@4` to track stable 4.x releases. Omitting the suffix follows npm’s `latest`, currently 4.4.0. Use `@next` to try release candidates. For GitHub installs, replace the package name with the matching source from the table.
 
 ## Skill packages and session controls
 

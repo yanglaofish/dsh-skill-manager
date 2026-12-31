@@ -161,14 +161,23 @@ jobs:
         run: |
           PKG="$(node -p "require('./package.json').name")"
           VER="$(node -p "require('./package.json').version")"
-          for attempt in {1..10}; do
-            if [[ "$(npm view "$PKG@$CHANNEL" version --fetch-retries=0)" == "$VER" ]]; then break; fi
-            if [[ "$attempt" == 10 ]]; then exit 1; fi
-            sleep 6
+          # npm 先接受上传，再陆续更新渠道和开放安装包下载。两者都可用后再同步镜像。
+          registry=https://registry.npmjs.org
+          tarball="$registry/$PKG/-/${PKG##*/}-$VER.tgz"
+          for attempt in {1..75}; do
+            if [[ "$(npm view "$PKG@$CHANNEL" version --registry="$registry" --prefer-online --fetch-retries=0 --fetch-timeout=10000)" == "$VER" ]] &&
+               curl -fsS --connect-timeout 5 --max-time 15 -o /dev/null "$tarball"; then
+              break
+            fi
+            if [[ "$attempt" == 75 ]]; then
+              echo "::error::npm has not made $PKG@$VER available via $CHANNEL with a downloadable tarball"
+              exit 1
+            fi
+            sleep 8
           done
           for major in 2 3 4; do
             if [[ "$major" == 4 && "$CHANNEL" != latest ]]; then continue; fi
-            target=$(npm view "$PKG" versions --json | node -e '
+            target=$(npm view "$PKG" versions --json --prefer-online | node -e '
               const versions = JSON.parse(require("fs").readFileSync(0,"utf8"))
               const eligible = versions.filter(v => /^\d+\.\d+\.\d+$/.test(v) && v.split(".")[0] === process.argv[1])
               if (!eligible.length) process.exit(1)
@@ -178,7 +187,11 @@ jobs:
             if [[ "$(npm view "$PKG" "dist-tags.dsh$major")" != "$target" ]]; then
               npm dist-tag add "$PKG@$target" "dsh$major"
             fi
-            [[ "$(npm view "$PKG@dsh$major" version)" == "$target" ]] || exit 1
+            for attempt in {1..20}; do
+              if [[ "$(npm view "$PKG@dsh$major" version --prefer-online --fetch-retries=0 --fetch-timeout=10000)" == "$target" ]]; then break; fi
+              if [[ "$attempt" == 20 ]]; then echo "::error::dsh$major did not resolve to $target"; exit 1; fi
+              sleep 6
+            done
           done
 
       - name: Taobao mirror — active sync + poll until this version resolves

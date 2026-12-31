@@ -8,21 +8,21 @@
 
 | DSH 内核 | 已发布的 npm 安装源 | GitHub 安装源 |
 | --- | --- | --- |
-| 0.4.x 从 0.4.0-rc.1 起 | `@yanglaofish/dsh-skill-manager@4.4.0-rc.2` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| 0.4.x 从 0.4.0-rc.1 起 | `@yanglaofish/dsh-skill-manager@4.4.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
 | [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x) 从 0.3.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) 从 0.2.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
 ### DSH 0.4 安装与升级
 
-**[4.4.0-rc.2](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0-rc.2) 已包含技能包。** 适用内核为 `>=0.4.0-rc.1 <0.5.0-0`。桌面版在插件管理中填写 `@yanglaofish/dsh-skill-manager@4.4.0-rc.2`。Web 版运行下面的命令。
+**[4.4.0 正式版](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0) 支持技能包。** 适用内核为 `>=0.4.0-rc.1 <0.5.0-0`。桌面版在插件管理中填写 `@yanglaofish/dsh-skill-manager@4.4.0`。Web 版运行下面的命令。
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0-rc.2
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0
 ```
 
 安装后重启对应的 DSH 实例，在「设置 → 技能管理」确认版本。Desktop 和 Web 分别安装，面板仅允许通过宿主认证的所有者访问。
 
-如需跟随候选版可使用 `@next`。省略后缀会跟随 npm 的 `latest`，单写 `@4` 也可能选到为 DSH 0.1 发布的旧版 4.3.5。从 GitHub 安装时，用表中对应代际的安装源替换包名。
+使用 `@dsh4` 或 `@4` 跟随 4.x 正式版。省略后缀会跟随 npm 的 `latest`，当前为 4.4.0。试用候选版请用 `@next`。从 GitHub 安装时，用表中对应代际的安装源替换包名。
 
 ## 技能包与会话控制
 

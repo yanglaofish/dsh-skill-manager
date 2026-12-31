@@ -120,11 +120,12 @@ tag 推上去后，GitHub runner（不在公司网内，绕开 SWG 上传拦截�
 1. `npm install --legacy-peer-deps`（只装 `adm-zip` + `yaml`；peer 是世代声明，不需要安装）；
 2. `node --check` + 单测；
 3. **幂等**发布：该版本已在 npmjs 上就跳过，所以"先本地发、后补 tag"或重跑同一个 tag 都不会打红；
-4. **淘宝源强制同步**（用户铁律"不许干等"）：每轮先
+4. 等待 npm 官方渠道指向目标版本，且能下载对应的安装包。最多检查 75 轮，每轮间隔 8 秒。上传成功后，渠道和安装包可能需要几分钟才能同时可用。
+5. **淘宝源强制同步**（用户铁律"不许干等"）：每轮先
    `PUT https://registry.npmmirror.com/@yanglaofish%2Fdsh-skill-manager/sync`
    再核对镜像中的版本号和渠道。最多 60 轮，每轮间隔 8 秒。
 
-当前 4.x 的流水线只接受与 `package.json` 一致的 `v<版本号>` 标签。alpha 使用 `alpha`，beta 和 rc 使用 `next`，正式版使用 `latest`。新版本发布时还会核对 2.x 和 3.x 的正式版渠道。详见[版本约定](VERSIONING.md)。
+当前 4.x 的流水线只接受与 `package.json` 一致的 `v<版本号>` 标签。alpha 使用 `alpha`，beta 和 rc 使用 `next`，正式版使用 `latest` 和 `dsh4`。新版本发布时还会核对 2.x 和 3.x 的正式版渠道。详见[版本约定](VERSIONING.md)。
 
 > ⚠️ 两个已踩过的坑，改这个 workflow 时别改回去：
 > - **2026-10-28 更正**：使用 `/:fullname/sync`。旧 `/-/sync?name=…` 虽返回 201，
