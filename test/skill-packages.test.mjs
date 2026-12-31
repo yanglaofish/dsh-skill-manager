@@ -210,11 +210,14 @@ test('停包清理指回库的断链，恢复库文件时不会自行启用，�
   const type = process.platform === 'win32' ? 'junction' : 'dir';
   const link = fs.symlink;
   mockFs(t, 'symlink', (from, to) => link(from, to, type));
-  const id = await save('开发', ['lint', 'notes', 'test-api']);
+  assert.ok((await manager.editSkill('code-review', { frontmatter: { name: 'renamed' } })).ok);
+  const id = await save('开发', ['lint', 'notes', 'test-api', 'renamed']);
   await toggle(cwd, id, true);
   const dir = join(cwd, '.dsh/skills');
   const missing = join(manager.skillsRoot(), 'lint');
+  const renamed = join(manager.skillsRoot(), 'code-review');
   await rename(missing, join(home, 'stored'));
+  await rename(renamed, join(home, 'stored-renamed'));
   await rename(join(dir, 'notes'), join(home, 'previous-link'));
   const foreign = join(home, 'other-link-target');
   await mkdir(foreign);
@@ -223,8 +226,10 @@ test('停包清理指回库的断链，恢复库文件时不会自行启用，�
   assert.deepEqual(await active(cwd), ['test-api']);
   await toggle(cwd, id, false);
   await rename(join(home, 'stored'), missing);
+  await rename(join(home, 'stored-renamed'), renamed);
   assert.deepEqual(await active(cwd), []);
   await assert.rejects(fs.lstat(join(dir, 'lint')), { code: 'ENOENT' });
+  await assert.rejects(fs.lstat(join(dir, 'renamed')), { code: 'ENOENT' });
   assert.ok((await fs.lstat(join(dir, 'notes'))).isSymbolicLink());
 });
 
