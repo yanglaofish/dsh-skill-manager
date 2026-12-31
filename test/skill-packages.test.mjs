@@ -105,6 +105,65 @@ function mockFs(t, key, fn) {
   t.after(() => { mocked.mock.restore(); syncBuiltinESMExports(); });
 }
 
+for (const action of ['关闭', '删除']) {
+  test('共享项目副本改动后仍可' + action + '两个包，保留修改且不重新认领', async t => {
+    const { cwd, home } = await fixture(t);
+    mockFs(t, 'symlink', async () => { throw new Error('no symlinks'); });
+    const a = await save('前端', ['code-review', 'lint']);
+    const b = await save('后端', ['code-review', 'test-api']);
+    await toggle(cwd, a, true);
+    await toggle(cwd, b, true);
+    const file = join(cwd, '.dsh/skills/code-review/SKILL.md');
+    const stamp = async () => {
+      const index = JSON.parse(await readFile(join(home, 'skill-manager/packages.json'), 'utf8'));
+      return Object.values(index.workspaces)[0].copies['code-review'];
+    };
+    const original = await stamp();
+    assert.ok(original);
+    const edited = doc('code-review', '项目独立修改');
+    await writeFile(file, edited);
+    const remove = async id => {
+      if (action === '关闭') return toggle(cwd, id, false);
+      const result = await manager.deletePackage(id);
+      assert.equal(result.ok, true, result.error);
+    };
+    await remove(a);
+    assert.deepEqual(await active(cwd), ['code-review', 'test-api']);
+    assert.equal(await stamp(), original);
+    await manager.editSkill('code-review', { body: '库更新' });
+    assert.equal(await readFile(file, 'utf8'), edited);
+    await remove(b);
+    assert.deepEqual(await active(cwd), ['code-review']);
+    assert.equal(await readFile(file, 'utf8'), edited);
+    assert.ok((await manager.sessionSkillView('', cwd)).packages.every(p => !p.active));
+    if (action === '关闭') {
+      const result = await manager.togglePackage({ cwd, id: a, enable: true });
+      assert.equal(result.ok, false);
+      assert.match(result.error, /同名独立版本/);
+    }
+  });
+}
+
+test('一个包内改过的副本不阻塞其他包的启停和改成员，显式新增的冲突仍拦截', async t => {
+  const { cwd } = await fixture(t);
+  mockFs(t, 'symlink', async () => { throw new Error('no symlinks'); });
+  const a = await save('前端', ['lint']);
+  const b = await save('后端', ['notes']);
+  await toggle(cwd, a, true);
+  const item = join(cwd, '.dsh/skills/lint/SKILL.md');
+  await writeFile(item, doc('lint', '独立内容'));
+  await toggle(cwd, b, true);
+  await save('后端', ['test-api'], b);
+  assert.deepEqual(await active(cwd), ['lint', 'test-api']);
+  const conflict = await manager.savePackage({ id: b, name: '后端', members: ['test-api', 'lint'] });
+  assert.equal(conflict.ok, false);
+  assert.match(conflict.error, /同名独立版本/);
+  await toggle(cwd, b, false);
+  await toggle(cwd, a, false);
+  assert.deepEqual(await active(cwd), ['lint']);
+  assert.equal(await readFile(item, 'utf8'), doc('lint', '独立内容'));
+});
+
 test('没有软链接权限时，包副本跟随库内编辑和重新导入，关闭时保留改过的项目副本', async t => {
   const { cwd } = await fixture(t);
   mockFs(t, 'symlink', async () => { throw Object.assign(new Error('no symlinks'), { code: 'EPERM' }); });
@@ -146,6 +205,85 @@ test('编辑其他项目的独立目录链接不会污染托管副本，库链�
   }
 });
 
+test('停包清理指回库的断链，恢复库文件时不会自行启用，也不会删除其他链接', async t => {
+  const { cwd, home } = await fixture(t);
+  const type = process.platform === 'win32' ? 'junction' : 'dir';
+  const link = fs.symlink;
+  mockFs(t, 'symlink', (from, to) => link(from, to, type));
+  const id = await save('开发', ['lint', 'notes', 'test-api']);
+  await toggle(cwd, id, true);
+  const dir = join(cwd, '.dsh/skills');
+  const missing = join(manager.skillsRoot(), 'lint');
+  await rename(missing, join(home, 'stored'));
+  await rename(join(dir, 'notes'), join(home, 'previous-link'));
+  const foreign = join(home, 'other-link-target');
+  await mkdir(foreign);
+  await link(foreign, join(dir, 'notes'), type);
+  await rename(foreign, join(home, 'moved-target'));
+  assert.deepEqual(await active(cwd), ['test-api']);
+  await toggle(cwd, id, false);
+  await rename(join(home, 'stored'), missing);
+  assert.deepEqual(await active(cwd), []);
+  await assert.rejects(fs.lstat(join(dir, 'lint')), { code: 'ENOENT' });
+  assert.ok((await fs.lstat(join(dir, 'notes'))).isSymbolicLink());
+});
+
+test('清理消失的工作区后，同路径的新项目不会继承旧包或自动启用新增成员', async t => {
+  const { cwd, home } = await fixture(t);
+  const id = await save('开发', ['lint']);
+  await toggle(cwd, id, true);
+  await rename(cwd, join(home, 'moved-away'));
+  assert.deepEqual(await manager.listWorkspaces(), []);
+  await mkdir(join(cwd, '.git'), { recursive: true });
+  await manager.registerWorkspace(cwd);
+  assert.equal((await manager.sessionSkillView('', cwd)).packages[0].active, false);
+  await save('开发', ['lint', 'notes'], id);
+  assert.deepEqual(await active(cwd), []);
+});
+
+test('旧版已清空登记但遗留包配置时，重新登记空项目不沿用旧选择', async t => {
+  const { cwd, home } = await fixture(t);
+  const id = await save('开发', ['lint']);
+  await toggle(cwd, id, true);
+  await rename(cwd, join(home, 'moved-away'));
+  await writeFile(join(home, 'skill-manager/workspaces.json'), JSON.stringify({ registrations: {} }));
+  await mkdir(cwd);
+  await manager.registerWorkspace(cwd);
+  await save('开发', ['lint', 'notes'], id);
+  assert.deepEqual(await active(cwd), []);
+  assert.equal((await manager.sessionSkillView('', cwd)).packages[0].active, false);
+});
+
+test('暂时无权访问的项目不丢失登记与包配置', async t => {
+  const { cwd } = await fixture(t);
+  const id = await save('开发', ['lint']);
+  await toggle(cwd, id, true);
+  const original = fs.stat;
+  let restricted = true;
+  mockFs(t, 'stat', async (path, ...args) => {
+    if (path === cwd && restricted) throw Object.assign(new Error('access denied'), { code: 'EACCES' });
+    return original(path, ...args);
+  });
+  assert.deepEqual(await manager.listWorkspaces(), []);
+  restricted = false;
+  assert.deepEqual((await manager.listWorkspaces()).map(it => it.cwd), [cwd]);
+  assert.equal((await manager.sessionSkillView('', cwd)).packages[0].active, true);
+});
+
+test('同一项目的一个登记目录消失不影响其他目录的包配置', async t => {
+  const { cwd, home } = await fixture(t);
+  const sub = join(cwd, 'sub');
+  await mkdir(sub);
+  await manager.registerWorkspace(sub);
+  const id = await save('开发', ['lint']);
+  await toggle(sub, id, true);
+  await rename(sub, join(home, 'removed-sub'));
+  assert.deepEqual((await manager.listWorkspaces()).map(it => it.cwd), [cwd]);
+  assert.equal((await manager.sessionSkillView('', cwd)).packages[0].active, true);
+  await save('开发', ['lint', 'notes'], id);
+  assert.deepEqual(await active(cwd), ['lint', 'notes']);
+});
+
 test('升级旧包索引时核实复制回退，编辑和关包继续生效', async t => {
   const { home, cwd } = await fixture(t);
   mockFs(t, 'symlink', async () => { throw new Error('no symlinks'); });
@@ -172,6 +310,26 @@ test('通过链接启用的包成员从目录覆盖后，关包仍会撤掉链�
   assert.ok((await fs.lstat(join(cwd, '.dsh/skills/lint'))).isSymbolicLink());
   const { results } = await manager.importSkillDocs([{ source: 'demo/lint', content: doc('lint', '更新') }]);
   assert.ok(results[0].ok);
+  await toggle(cwd, id, false);
+  assert.deepEqual(await active(cwd), []);
+});
+
+test('扫描迁移时保留已改名的包成员占用的原目录和待迁移的独立源文件', async t => {
+  const { cwd } = await fixture(t);
+  assert.equal((await manager.editSkill('lint', { frontmatter: { name: 'renamed' } })).ok, true);
+  const id = await save('开发', ['renamed']);
+  await toggle(cwd, id, true);
+  const src = join(manager.agentsHomeDir(), 'skills', 'lint');
+  await mkdir(src, { recursive: true });
+  await writeFile(join(src, 'SKILL.md'), doc('lint', '独立源'));
+  assert.ok((await manager.listUnmanagedSkills()).some(it => it.name === 'lint'));
+  const result = await manager.importUnmanagedSkills();
+  assert.deepEqual(result.conflicts, ['lint']);
+  assert.deepEqual(result.imported, []);
+  assert.deepEqual(result.removed, []);
+  assert.equal(await readFile(join(src, 'SKILL.md'), 'utf8'), doc('lint', '独立源'));
+  assert.equal((await manager.findSkill('renamed')).body.trim(), 'Example');
+  assert.deepEqual(await active(cwd), ['renamed']);
   await toggle(cwd, id, false);
   assert.deepEqual(await active(cwd), []);
 });

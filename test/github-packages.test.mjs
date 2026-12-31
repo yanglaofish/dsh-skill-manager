@@ -238,6 +238,23 @@ test('GitHub 更新不覆盖从未启用该包的登记项目中的同内容独�
   assert.equal(await read('alpha'), doc('alpha', 'v2'));
 });
 
+test('GitHub 单独更新所选成员时，未选的项目副本有改动也能保留', async t => {
+  const s = await fixture(t);
+  const { id } = await install(['alpha', 'beta']);
+  const dir = join(s.cwd, '.dsh/skills');
+  await cp(join(m.skillsRoot(), 'alpha'), join(dir, 'alpha'), { recursive: true });
+  assert.ok((await m.togglePackage({ id, cwd: s.cwd, enable: true })).ok);
+  const a = join(dir, 'alpha/SKILL.md');
+  await writeFile(a, doc('alpha', 'local'));
+  s.files['skills/two/SKILL.md'] = doc('beta', 'v2');
+  const { revision, previewId } = await preview({ id });
+  const result = await m.applyGithub({ id, revision, previewId, selected: ['beta'] });
+  assert.equal(result.ok, true, result.error);
+  assert.equal(await readFile(a, 'utf8'), doc('alpha', 'local'));
+  assert.equal(await readFile(join(dir, 'beta/SKILL.md'), 'utf8'), doc('beta', 'v2'));
+  assert.equal(await read('beta'), doc('beta', 'v2'));
+});
+
 test('已启用包的工作区副本同步，发生冲突时整批回滚并保留独立版本', async t => {
   const s = await fixture(t);
   const { id } = await install(['alpha']);
