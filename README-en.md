@@ -4,13 +4,11 @@
 
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
 
-### Bilingual preview in 4.5.0
+## Chinese and English in 4.5.0
 
 Switch languages under **Settings → General → Language** in DSH. The library, filters, editor, workspace and session controls update immediately. Choose Chinese or English. Other languages use English as the fallback. Your descriptions, package names, files, paths and slash commands stay as written.
 
 When you return from General after a language change, the settings panel restores your selected workspace, filters, package draft and GitHub selections within the same connection. It checks that the workspace or package is still available. It never resubmits an import or update. Select any local files again if you leave an import in progress.
-
-To try the branch build with DSH 0.4, run `npm pack` in this checkout and install it with `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz`. The table below lists published versions. The 4.4.0 panel uses Chinese labels.
 
 ## Choose your DSH version
 
@@ -18,21 +16,21 @@ Check `dsh --version` or **About** on Desktop. The default branch `master` track
 
 | DSH runtime | Published npm package | GitHub source |
 | --- | --- | --- |
-| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.4.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| 0.4.x from 0.4.0-rc.1 | `@yanglaofish/dsh-skill-manager@4.5.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
 | [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh3.x/README-en.md) from 0.3.0-rc.2 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/blob/dsh2.x/README-en.md) from 0.2.0-rc.2 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
 ### Install or upgrade on DSH 0.4
 
-**[4.4.0 stable](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0) includes skill packages.** It supports DSH `>=0.4.0-rc.1 <0.5.0-0`. On Desktop, enter `@yanglaofish/dsh-skill-manager@4.4.0` in the plugin manager. On Web, run the following command.
+**[4.5.0 stable](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.5.0)** supports DSH `>=0.4.0-rc.1 <0.5.0-0`. On Desktop, enter `@yanglaofish/dsh-skill-manager@4.5.0` in the plugin manager. On Web, run the following command.
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.5.0
 ```
 
-Restart the corresponding DSH instance and check the version under **Settings → Skill Manager** (技能管理 in 4.4.0). Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
+Restart the corresponding DSH instance and check the version under **Settings → Skill Manager**. Desktop and Web use separate plugin installations. Panel access requires an authenticated owner.
 
-Use `@dsh4` or `@4` to track stable 4.x releases. Omitting the suffix follows npm’s `latest`, currently 4.4.0. Use `@next` to try release candidates. For GitHub installs, replace the package name with the matching source from the table.
+Use `@dsh4` or `@4` to track stable 4.x releases. Omitting the suffix follows npm’s `latest`. Keep `@3` or `@2` for older DSH versions. For GitHub installs, replace the package name with the matching source from the table.
 
 ## Skill packages and session controls
 

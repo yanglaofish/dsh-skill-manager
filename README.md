@@ -4,13 +4,11 @@
 
 管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
 
-### 4.5.0 双语预览
+## 4.5.0 · 中英文界面
 
-本分支的技能管理面板跟随 DSH「设置 → 通用设置 → 语言」。切换中文或 English 后，技能库、包筛选、文件编辑器、工作区和会话立即更新。其他语言默认显示英文。技能正文、包名、路径、命令和用户填写的描述保持原样。
+在 DSH「设置 → 通用设置 → 语言」切换中文或 English 后，技能库、包筛选、文件编辑器、工作区和会话立即更新。其他语言默认显示英文。技能正文、包名、路径、命令和用户填写的描述保持原样。
 
 在同一连接内切换语言再返回设置面板时，插件会核对工作区和技能包，恢复选中的工作区、筛选条件、技能包草稿及 GitHub 勾选项。导入和更新不会自动重复提交。离开本地文件导入页面后，需要重新选取文件。
-
-使用 DSH 0.4 的开发者可从本分支运行 `npm pack`，再用 `dsh plugin --profile web add ./yanglaofish-dsh-skill-manager-4.5.0.tgz` 安装本地构建。下表列出已发布版本，4.4.0 的面板仍使用中文。
 
 ## 选择适合你的 DSH 版本
 
@@ -18,21 +16,21 @@
 
 | DSH 内核 | 已发布的 npm 安装源 | GitHub 安装源 |
 | --- | --- | --- |
-| 0.4.x 从 0.4.0-rc.1 起 | `@yanglaofish/dsh-skill-manager@4.4.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
+| 0.4.x 从 0.4.0-rc.1 起 | `@yanglaofish/dsh-skill-manager@4.5.0` | `github:yanglaofish/dsh-skill-manager#dsh4.x` |
 | [0.3.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh3.x) 从 0.3.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@3` | `github:yanglaofish/dsh-skill-manager#dsh3.x` |
 | [0.2.x](https://github.com/yanglaofish/dsh-skill-manager/tree/dsh2.x) 从 0.2.0-rc.2 起 | `@yanglaofish/dsh-skill-manager@2` | `github:yanglaofish/dsh-skill-manager#dsh2.x` |
 
 ### DSH 0.4 安装与升级
 
-**[4.4.0 正式版](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.4.0) 支持技能包。** 适用内核为 `>=0.4.0-rc.1 <0.5.0-0`。桌面版在插件管理中填写 `@yanglaofish/dsh-skill-manager@4.4.0`。Web 版运行下面的命令。
+**[4.5.0 正式版](https://github.com/yanglaofish/dsh-skill-manager/releases/tag/v4.5.0)** 适用内核为 `>=0.4.0-rc.1 <0.5.0-0`。桌面版在插件管理中填写 `@yanglaofish/dsh-skill-manager@4.5.0`。Web 版运行下面的命令。
 
 ```sh
-dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.4.0
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.5.0
 ```
 
 安装后重启对应的 DSH 实例，在「设置 → 技能管理」确认版本。Desktop 和 Web 分别安装，面板仅允许通过宿主认证的所有者访问。
 
-使用 `@dsh4` 或 `@4` 跟随 4.x 正式版。省略后缀会跟随 npm 的 `latest`，当前为 4.4.0。试用候选版请用 `@next`。从 GitHub 安装时，用表中对应代际的安装源替换包名。
+使用 `@dsh4` 或 `@4` 跟随 4.x 正式版。省略后缀会跟随 npm 的 `latest`，旧版 DSH 请指定 `@3` 或 `@2`。从 GitHub 安装时，用表中对应代际的安装源替换包名。
 
 ## 技能包与会话控制
 
