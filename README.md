@@ -4,6 +4,14 @@
 
 管理 DeepSeek Harness 技能库，设置工作区默认技能，也可以为单个会话独立选择技能。
 
+## 4.5.1-alpha.1 · DSH 0.4.1-alpha.2
+
+修复 Cordis 4.3.1-alpha.3 拒绝空对象导致面板和会话技能无法启动的问题。此预览版通过 npm alpha 标签发布。使用 DSH 0.4.0-rc.2 时可继续使用 4.5.0。
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.5.1-alpha.1
+```
+
 ## 4.5.0 · 中英文界面
 
 在 DSH「设置 → 通用设置 → 语言」切换中文或 English 后，技能库、包筛选、文件编辑器、工作区和会话立即更新。其他语言默认显示英文。技能正文、包名、路径、命令和用户填写的描述保持原样。

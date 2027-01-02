@@ -32,7 +32,7 @@ function host(connection) {
     inject(_names, callback) { callback({ webServer: services.webServer }); },
   };
   services.webServer = { register(route) { routes.push(route); return () => {}; } };
-  apply(ctx);
+  assert.equal(apply(ctx), undefined, 'Cordis 4.3.1 不再接受空对象作为启动结果');
   effects.push(() => ready);
   return { services, effects, ready, async request(headers, method = 'GET', peer, path = '/unknown') {
     const out = {};

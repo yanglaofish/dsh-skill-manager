@@ -47,7 +47,7 @@ const clientCode = codeLines(clientSource)
 
 /** 本插件声明支持的运行时世代。版本约定（用户定案）：插件大版本 = dsh 代际，
  *  1.x 服务 dsh 0.1.x，2.x 服务 dsh 0.2.x，peer 范围只声明真正验证过的世代。 */
-const SUPPORTED_RUNTIMES = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.0']
+const SUPPORTED_RUNTIMES = ['0.4.0-rc.1', '0.4.0-rc.2', '0.4.0', '0.4.1-alpha.1', '0.4.1-alpha.2']
 
 // ---------------------------------------------------------------- semver 子集
 
@@ -87,6 +87,7 @@ function compare(left, right) {
 }
 
 function satisfies(version, range) {
+  if (range.includes('||')) return range.split('||').some(part => satisfies(version, part))
   for (const raw of String(range).trim().split(/\s+/)) {
     if (raw.startsWith('^')) {
       const base = parse(raw.slice(1))
