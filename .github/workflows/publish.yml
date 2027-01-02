@@ -31,7 +31,7 @@ jobs:
       # OIDC trusted publishing（方式 B）/ provenance
       id-token: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Select npm channel for DSH 0.4
         shell: bash
         run: |
@@ -46,7 +46,7 @@ jobs:
           esac
           echo "CHANNEL=$CHANNEL" >> "$GITHUB_ENV"
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
 
