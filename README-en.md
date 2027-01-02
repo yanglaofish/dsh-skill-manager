@@ -4,6 +4,14 @@
 
 Manage your skill library, choose workspace defaults, and override them for individual DeepSeek Harness sessions.
 
+## 4.5.1-alpha.1 · DSH 0.4.1-alpha.2
+
+Fixes panel and session startup with Cordis 4.3.1-alpha.3. This preview uses the npm alpha channel. For DSH 0.4.0-rc.2, keep 4.5.0 unless testing the preview.
+
+```sh
+dsh plugin --profile web add @yanglaofish/dsh-skill-manager@4.5.1-alpha.1
+```
+
 ## Chinese and English in 4.5.0
 
 Switch languages under **Settings → General → Language** in DSH. The library, filters, editor, workspace and session controls update immediately. Choose Chinese or English. Other languages use English as the fallback. Your descriptions, package names, files, paths and slash commands stay as written.
